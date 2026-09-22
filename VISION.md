@@ -16,13 +16,13 @@ Everything in this project moves toward one goal:
 
 ## What We Believe
 
-- **The harness is the operating system; the model is only the CPU.** Our edge comes from architecture, not from any single model. Compass must be valuable whether it is backed by a frontier model, a local small model, or none of the reflex layer at all.
-- **Code is structured data, not a bag of text.** An agent should query a codebase the way a database is queried, not read it one file at a time and hope to remember. Structural grounding is how we eliminate a whole class of hallucination.
+- **The harness is the operating system; the model is only the CPU.** Our edge comes from architecture, not from any single model. Compass must be valuable whether it is backed by a frontier model, a local small model, or none of the reflex layer at all. We name the risk in this bet plainly: the harness matters most when models are weakest, and frontier labs are training that weakness away. Our wager is that determinism, privacy, and local speed stay valuable as models improve. If they do not, our edge erodes, and we would rather see that early than pretend it away.
+- **Code is structured data, not a bag of text.** An agent should query a codebase the way a database is queried, not read it one file at a time and hope to remember. Structural grounding is how we remove one common class of hallucination: symbol-existence errors, where the agent invents a function, type, or variable that is not in the repo. It does not address logic errors or plausible-but-wrong behavior, and we should not claim it does.
 - **Rigor belongs in the Rust core, not in a prompt.** Safety, validation, and file integrity must be deterministic and hard-coded, so they hold no matter which model is driving.
 - **Speed is a feature of trust.** Near-instant triage, routing, and safety gates let a developer stay in flow. Latency erodes the collaboration; instinct-speed reactions preserve it.
 - **Prevention over cleanup.** We stop technical debt, dependency bloat, and drift before code is written, rather than refactoring mistakes after the fact.
 - **Privacy is the default, not a setting.** The codebase stays on the developer's machine; nothing leaves it unless they explicitly opt in, and even then only the minimum, redacted. A developer should be able to trust Compass with proprietary code without trusting a cloud.
-- **Built in Rust, built for everyone.** Compass is invisible infrastructure: a single fast binary that starts instantly, respects any language, and sits quietly until needed.
+- **Built in Rust, built for everyone.** Compass is invisible infrastructure: a single fast binary that starts instantly, respects any language, and sits quietly until needed. This holds exactly for the grounding core; the most capable configuration still reaches for a few external pieces (a container runtime for sandboxed execution, a C toolchain for grammars, the git CLI for writes), and we say so plainly rather than let the single-binary ideal overstate the fully-loaded reality.
 
 ## The Three Layers
 
