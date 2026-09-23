@@ -46,13 +46,15 @@ One-line definitions of the coined and load-bearing terms used across [VISION.md
 
 - **Context Firewall** — the reasoning-rot prevention subsystem: treats agent life as discrete missions and resets context between them. (§3 #27–31)
 - **State Hand-off File** — the structured `state_handoff.md` that carries objective, progress, and next steps across a context reset. (§3 #28)
-- **Drift-Triggered Reset** — reflex-scored, reasoning-confirmed context wipe when the session is stuck (renamed from "Reflex-Driven Reset"). (§3 #31)
+- **Drift-Triggered Reset** — reflex-scored, reasoning-confirmed context wipe when the session is stuck. (§3 #31)
 - **Semantic Circuit Breaker** — periodic goal-alignment check that escalates to the reasoning model before halting runaway loops. (§3 #3)
 - **Memory Triage** — reflex-model relevance scoring that strips or summarizes low-value context, biased toward keeping when uncertain. (§3 #2)
 - **Codebase Immune System** — the detect/validate/reject change-review pipeline that runs before any write. (§3 #24–26)
 - **Authority-Based Context Firewall** — source-to-sink trust tagging that blocks untrusted content from authorizing sensitive sinks. (§3 #37)
+- **Reflex-Undo** (subtitle "Snapshot Time-Travel"; the `reflex_undo` command) — near-instant restore of a Snapshot Trio to a prior safe state, bounded to the retained snapshot window. (§3 #51)
 - **Snapshot Trio** — the paired SQLite state, sandbox delta, and Hashline version restored by Reflex-Undo. (§3 #51)
 - **Sink** — a sensitive action (sandbox execution, `git push`, `rm`) gated by the security model. (§3 #37, #64)
+- **Capability-Based Permissions** — the per-session JSON capability token (Read-Only, Network-Enabled, and so on) the firewall can dynamically downgrade as goal-alignment drifts; also governs user skills. (§3 #55, #70)
 
 ## Greenfield and enforcement
 
