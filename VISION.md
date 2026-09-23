@@ -6,9 +6,9 @@
 
 ## The North Star
 
-Compass exists to give AI agents the reflexes of a senior engineer.
+Compass exists to keep an AI coding agent grounded in the real state of a codebase.
 
-Today's frontier models can reason, but they are slow, expensive, and disconnected from the reality of a codebase. They guess at function names, drown in boilerplate, wander down rabbit holes, and overwrite files with hope rather than certainty. Compass closes that gap. It is the reflex layer and the source of truth that sits between the model's reasoning and the developer's code, so the agent moves fast, stays grounded, and never acts blindly.
+Today's frontier models reason well but work against a codebase indirectly: they can invent function names that do not exist, spend context on boilerplate, and edit files without checking that their view of those files is current. Compass sits between the model's reasoning and the developer's code as a fast local layer and a structural source of truth, so the agent works from what the repository actually contains rather than from a guess. It does not make the model smarter; it narrows the space in which the model can be wrong.
 
 Everything in this project moves toward one goal:
 
@@ -16,36 +16,36 @@ Everything in this project moves toward one goal:
 
 ## What We Believe
 
-- **The harness is the operating system; the model is only the CPU.** Our edge comes from architecture, not from any single model. Compass must be valuable whether it is backed by a frontier model, a local small model, or none of the reflex layer at all. We name the risk in this bet plainly: the harness matters most when models are weakest, and frontier labs are training that weakness away. Our wager is that determinism, privacy, and local speed stay valuable as models improve. If they do not, our edge erodes, and we would rather see that early than pretend it away.
+- **The harness matters, not just the model.** Compass's value should come from architecture rather than from any single model, and it should hold whether it is backed by a frontier model, a local small model, or no reflex layer at all. This is a bet with a clear risk: a harness helps most where the model is weakest, and frontier labs are steadily closing those gaps with larger context windows, native tool use, and built-in retrieval. The wager is that determinism, privacy, and local speed stay useful as models improve. If they do not, that value erodes, and it is better to find out early than to assume otherwise.
 - **Code is structured data, not a bag of text.** An agent should query a codebase the way a database is queried, not read it one file at a time and hope to remember. Structural grounding is how we remove one common class of hallucination: symbol-existence errors, where the agent invents a function, type, or variable that is not in the repo. It does not address logic errors or plausible-but-wrong behavior, and we should not claim it does.
-- **Rigor belongs in the Rust core, not in a prompt.** Safety, validation, and file integrity must be deterministic and hard-coded, so they hold no matter which model is driving.
-- **Speed is a feature of trust.** Near-instant triage, routing, and safety gates let a developer stay in flow. Latency erodes the collaboration; instinct-speed reactions preserve it.
-- **Prevention over cleanup.** We stop technical debt, dependency bloat, and drift before code is written, rather than refactoring mistakes after the fact.
-- **Privacy is the default, not a setting.** The codebase stays on the developer's machine; nothing leaves it unless they explicitly opt in, and even then only the minimum, redacted. A developer should be able to trust Compass with proprietary code without trusting a cloud.
-- **Built in Rust, built for everyone.** Compass is invisible infrastructure: a single fast binary that starts instantly, respects any language, and sits quietly until needed. This holds exactly for the grounding core; the most capable configuration still reaches for a few external pieces (a container runtime for sandboxed execution, a C toolchain for grammars, the git CLI for writes), and we say so plainly rather than let the single-binary ideal overstate the fully-loaded reality.
+- **Rigor belongs in the Rust core, not in a prompt.** Safety, validation, and file integrity should be deterministic and hard-coded, so they hold regardless of which model is driving. A guarantee written in code is one a prompt cannot talk its way around.
+- **Local speed is worth designing for.** Routing, triage, and safety gates run many times per task, so keeping the routine ones on the local machine avoids a cloud round-trip the developer would otherwise wait on. The target is fast enough to stay out of the way; the actual latency is a measured number, not a promise (see the overview's benchmark gates).
+- **Prevention over cleanup, where it is feasible.** The aim is to catch a class of problems (technical debt, duplicate dependencies, stack drift) before code lands rather than refactoring after. This applies to problems that are mechanically checkable; it does not extend to catching every design mistake up front.
+- **Privacy is the default.** The codebase stays on the developer's machine, and nothing leaves it unless they opt in, at which point the egress is redacted and minimized. The goal is that a developer can use Compass on proprietary code without routing that code through a cloud. Redaction is best-effort pattern matching, not a guarantee against every leak, so the strong guarantee is the local-only default, not the opt-in path.
+- **Built in Rust, and language-agnostic.** The grounding core (repository mapping, symbol grounding, folded views, hash-validated editing, search) ships as a single self-contained binary and works across languages via Tree-Sitter, the same parsing library editors and other tools use. The fully-capable configuration reaches for a few external pieces (a container runtime for sandboxed execution, a C toolchain for compiling grammars, the git CLI for writes). The single-binary description is exact for the core and approximate for the loaded setup, and the docs mark which is which rather than let the tidy version stand for the whole.
 
 ## The Three Layers
 
 Compass is organized around a simple division of labor that every feature should reinforce:
 
-- **Reflex (fast):** triage, routing, context pruning, and safety at the speed of local code.
-- **Reasoning (deep):** the model handles complex logic and creative problem solving, fed only the context it needs.
-- **Rigor (certain):** the Rust core executes, compiles, and writes with strong isolation, transactional integrity, and a verifiable source of truth.
+- **Reflex:** fast, local triage, routing, context pruning, and safety gating. These are first-pass decisions, not final judgments; anything requiring real judgment escalates to the reasoning layer.
+- **Reasoning:** the model handles the complex logic, fed only the context it needs rather than the whole repository.
+- **Rigor:** the Rust core executes, compiles, and writes with sandbox isolation, transactional file integrity, and a structural source of truth the agent is checked against.
 
 ## How We Judge Our Work
 
-A change is aligned with the vision if it makes the agent one or more of:
+A change is aligned with the vision if it moves the agent along at least one of these axes without regressing the others:
 
-- **Faster** to react, without waiting on the cloud for routine decisions.
+- **Faster** on routine decisions, by keeping them local instead of waiting on the cloud.
 - **More grounded** in the actual state of the code, with fewer guesses.
-- **Safer** by default, blocking dangerous or drifting actions before they land.
-- **Leaner** to run and reason within, protecting both context and cost.
-- **More universal**, working across languages, models, and project stages.
+- **Safer** by default, catching dangerous or drifting actions before they land.
+- **Leaner** to run and reason within, accounting for both context and cost (including the cost the harness itself adds, not only what it saves).
+- **More portable**, working across languages, models, and project stages.
 
-If a proposed feature does not advance at least one of these and compromises none, it does not belong in Compass.
+A feature that advances none of these, or that buys one at the expense of another, does not belong in Compass.
 
 ## The Outcome We Want
 
-A developer points Compass at a project, greenfield or mature, and works with an agent that already knows where things are, refuses to break the rules they set, corrects its own mistakes before they surface, and reaches feature-complete faster because early decisions were sound. To the developer, it feels like the agent simply understands their code.
+A developer points Compass at a project, greenfield or mature, and works with an agent that can look up where things are instead of guessing, is held to the rules the developer set, and catches a class of its own mistakes (broken symbols, failed compiles, stale-file edits) before they reach the developer. The intended feeling is less friction and less second-guessing of the agent's output, not that the agent has understood the code in any deep sense.
 
-That is true north. Everything we build should point to it.
+This is a direction, not a finished product. Nothing here is built yet, and the work is sequenced so that a useful, grounded edit loop arrives early (the first few milestones in the overview) rather than only when the full picture is complete. The overview is the honest ledger of what is planned, what is committed, and what is still an open question; this document is only the why behind it.
