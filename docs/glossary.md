@@ -61,6 +61,7 @@ One-line definitions of the coined and load-bearing terms used across [VISION.md
 - **Snapshot Trio** — the paired SQLite state, sandbox delta, and Hashline version restored by Reflex-Undo. (§3 #51)
 - **Sink** — a sensitive action (sandbox execution, `git push`, `rm`) gated by the security model. (§3 #37, #64)
 - **Capability-Based Permissions** — the per-session JSON capability token (Read-Only, Network-Enabled, and so on) the firewall can dynamically downgrade as goal-alignment drifts; also governs user skills. (§3 #55, #70)
+- **Cross-Project Learning** — proposed (not yet designed) store of repo-agnostic generalized knowledge reused across projects; gated on a project-local → generalize/redact → global privacy boundary, and kept distinct from multi-repo indexing. Distinct from user-global preferences (§3 #73), which are config, not learned facts. (§8 open)
 
 ## Greenfield and enforcement
 
