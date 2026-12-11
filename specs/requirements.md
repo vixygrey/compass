@@ -134,6 +134,7 @@ Components named in criteria:
 5. WHILE a bulk re-validation is running, THE Index_Validator SHALL make a query touching a pending file wait for it, up to a configured timeout, after which the query fails with a typed error.
 6. WHERE a path is configured as having unreliable timestamps, THE Index_Validator SHALL compare file hashes instead.
 7. WHEN a file changes other than through Hexward, THE Ledger SHALL drop every session's served lines for that file and THE MCP_Adapter SHALL include a notice naming the file in each affected session's next result.
+8. WHERE a file is racy (its stored modification time is not older than the check that recorded it by at least the filesystem's timestamp granularity), THE Index_Validator SHALL compare its hash on every check until it settles ([ADR-0028](../docs/decisions/0028-racy-freshness.md)).
 
 ### Requirement 7: Map and outline (M0)
 
@@ -288,7 +289,7 @@ Components named in criteria:
 #### Acceptance Criteria
 
 1. THE Message_Catalogue SHALL hold every developer-facing message, each with a code, its facts, and renderings for the `familiar`, `plain`, and `quiet` voices ([ADR-0019](../docs/decisions/0019-witchy-voice.md)).
-2. THE Message_Catalogue SHALL render the same facts in every voice.
+2. THE Message_Catalogue SHALL render every fact of a message in each voice that shows it; the `quiet` voice SHALL show only messages that need attention (errors, safety catches, and pending decisions), and SHALL show those with all their facts.
 3. EVERY error message SHALL state what happened, why, and what to do next.
 4. WHERE `NO_COLOR` is set or output is not a terminal, THE CLI SHALL emit no color, animation, or box drawing.
 5. WHERE `HEXWARD_REDUCED_MOTION` is set, THE CLI SHALL show no animation.
@@ -408,6 +409,7 @@ Components named in criteria:
 5. THE Journal SHALL keep undo points within the configured window (default 50 undo points or 7 days) and report when a requested undo point has expired.
 6. THE Journal SHALL record each undo as its own undo point, so that an undo can be undone.
 7. THE Journal SHALL accept the keep, undo anyway, or cancel decision only through the channels in Requirement 26.8.
+8. THE Journal SHALL apply an undo through the Pipeline, with its conflict check in place of the stale check, so that the lease, privacy, rules, and approval gates apply to it as to any change set.
 
 ### Requirement 25: Host hooks and host setup (M1)
 
@@ -480,7 +482,7 @@ Components named in criteria:
 2. THE Grep_Engine SHALL exclude local-only files from results and report how many were excluded.
 3. THE Outliner and Ref_Graph SHALL NOT serve symbols or signatures from local-only files.
 4. WHEN a native tool would read a local-only file, THE Hook_Adapter SHALL deny it.
-5. THE Edit_Engine SHALL reject edits to local-only files unless a rule explicitly allows them with approval.
+5. THE Edit_Engine SHALL reject any change set that edits, deletes, moves, or creates a local-only file; the Developer changes those files directly.
 6. IF the Daemon cannot be reached, THEN THE Hook_Adapter SHALL evaluate `privacy.local` from configuration files and deny native reads of matching paths.
 
 ### Requirement 29: Logbook (M2)

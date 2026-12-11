@@ -25,7 +25,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Symbol key** (`Symbol_Key`): the stable identity of a symbol: file, kind, qualified path, and ordinal ([ADR-0003](decisions/0003-stable-symbol-keys.md)).
 - **Body hash:** the BLAKE3 hash of a symbol's source span.
 - **Reference resolution:** `exact`, `name_match`, or `unresolved`, stating how precisely a reference was matched to a definition.
-- **Freshness** (`Index_Validator`): keeping the index equal to the files on disk ([ADR-0005](decisions/0005-verify-on-read.md)).
+- **Freshness** (`Index_Validator`): keeping the index equal to the files on disk ([ADR-0028](decisions/0028-racy-freshness.md)).
 - **Verify on read:** checking each file in a result against disk before returning it.
 - **Outline:** a folded view of a file: signatures, types, and imports, with bodies collapsed.
 

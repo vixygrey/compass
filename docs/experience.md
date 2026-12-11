@@ -12,7 +12,7 @@ Every developer-facing string, layout, and interaction in Hexward follows it, an
 3. **Two audiences, two registers.** People get the voice. Models get terse structure. Never mix them.
 4. **Every message answers three questions:** what happened, why, and what to do next.
 5. **Calm by default.** Hexward speaks when something needs attention or is worth celebrating, not to narrate itself.
-6. **The same facts in every voice.** A voice changes wording and decoration, never information.
+6. **The same facts in every voice.** A voice changes wording and decoration, never information. `quiet` leaves out messages that need no attention, but when it speaks it carries every fact.
 7. **Fast feels friendly.** No spinner where a result could be instant; no animation that delays output.
 8. **Respect the terminal.** Honor `NO_COLOR`, pipes, narrow widths, screen readers, and reduced motion without being asked twice.
 
@@ -39,10 +39,10 @@ Screen-reader mode (`HEXWARD_SCREEN_READER=1`) selects `plain` and disables anim
 | Situation | `familiar` (default) | `plain` | `quiet` |
 | :--- | :--- | :--- | :--- |
 | Init finished | `The circle is cast. Start your agent here and ask it to find something.` | `Setup complete. Start your agent in this directory.` | *(nothing; exit code 0)* |
-| Stale edit caught | `⚠ stale edit caught  src/api.rs:31. You changed this line after the agent read it. Your version is safe; the agent has been asked to read it again.` | `Stale edit rejected: src/api.rs:31 changed after the agent read it. Your version was kept. The agent was told to re-read.` | `stale edit rejected src/api.rs:31` |
-| Ward held | `⛨ ward held  no-unsafe-in-network. The agent tried to add an unsafe block in src/network/tcp.rs. Nothing was written.` | `Rule no-unsafe-in-network blocked a change to src/network/tcp.rs. Nothing was written.` | `blocked: no-unsafe-in-network src/network/tcp.rs` |
+| Stale edit caught | `⚠ stale edit caught  src/api.rs:31. You changed this line after the agent read it. Your version is safe; the agent has been asked to read it again.` | `Stale edit rejected: src/api.rs:31 changed after the agent read it. Your version was kept. The agent was told to re-read.` | `stale edit rejected src/api.rs:31: changed after the agent read it; your version kept; agent told to re-read` |
+| Ward held | `⛨ ward held  no-unsafe-in-network. The agent tried to add an unsafe block in src/network/tcp.rs. Nothing was written.` | `Rule no-unsafe-in-network blocked a change to src/network/tcp.rs. Nothing was written.` | `blocked: no-unsafe-in-network src/network/tcp.rs; nothing written` |
 | Daemon idle exit | `Circle closed. (Hexward daemon stopped after 10 idle minutes.)` | `Hexward daemon stopped after 10 idle minutes.` | *(nothing)* |
-| Undo | `↶ Seal 41 broken: 3 files restored, index updated.` | `Undid change set 41: 3 files restored.` | `undo 41: 3 files` |
+| Undo | `↶ Seal 41 broken: 3 files restored, index updated.` | `Undid change set 41: 3 files restored, index updated.` | `undo 41: 3 files restored, index updated` |
 
 ## 4. Vocabulary
 
@@ -60,7 +60,7 @@ Screen-reader mode (`HEXWARD_SCREEN_READER=1`) selects `plain` and disables anim
 | circle closed | the daemon stopping when idle | daemon messages |
 
 Words never used: "magic", "AI-powered", "seamless", "simply", "just".
-Themed words never appear in model-facing text ([section 7](#7-the-model-register)).
+The themed vocabulary is every word in the table above except drift, plus the mark and status glyphs. None of it ever appears in model-facing text ([section 7](#7-the-model-register)).
 
 ## 5. Visual identity
 
@@ -149,7 +149,7 @@ Every error prints what happened, why, and what to do, with a copyable command w
 Model-facing text is a product surface too, tuned by benchmark rather than taste.
 
 - **Envelope:** every tool result has `status`, the payload, `notices`, and an optional `hint`. JSON for structured clients, compact text for clients that render text.
-- **Terse:** no greetings, no theme, no restating the request.
+- **Terse:** no greetings, no theme, no restating the request. Plain terms replace themed ones: `undo_point`, not seal; `logbook`, not grimoire.
 - **Anchored:** every line of code carries its anchor in a fixed-width prefix.
 - **Recoverable:** every error names the cause and the next action, for example `stale: 31:5f90 changed on disk; read(path, lines: 25-40) then retry`.
 - **Honest:** results say when they are approximate (`name_match` references), truncated, or withheld.

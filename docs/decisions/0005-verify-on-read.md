@@ -2,7 +2,7 @@
 
 # ADR-0005: Every result is checked against disk before it is returned
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0028](0028-racy-freshness.md)
 
 ## Context
 

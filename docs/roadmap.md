@@ -55,7 +55,7 @@ Also: outline token reduction versus full reads, initial indexing time, verify-o
 
 **Exit criterion:**
 
-- a blocking rule rejects a change before anything is written, through both `hexward edit` and the host's native edit tool;
+- a blocking rule rejects a change before anything is written through Hexward's `edit` tool, and the host's native write tools are denied or held to the same path rules;
 - verification results are attached to every edit response;
 - undo restores files exactly and asks before overwriting a developer's later edits;
 - an approval-required change waits for the developer in the host prompt, in `hexward approve`, or is denied when unattended.
