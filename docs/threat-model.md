@@ -18,6 +18,7 @@ It is reviewed at every milestone exit.
 - **Agent (the host's model):** partially trusted. It can be wrong, confused, or steered by malicious content in its context.
 - **Repository content:** untrusted as instructions. Code, comments, and docs may contain prompt-injection text.
 - **Host agent process:** trusted to call Compass's hooks when configured, and responsible for its own sandbox and network.
+- **Other hook tools** (for example TrueNorth MCP): trusted peers on the same host. Compass never edits their hook entries, and they are expected not to edit Compass's.
 - **Other local processes:** outside Compass's control.
 
 ## Threats and defenses
@@ -43,4 +44,5 @@ It is reviewed at every milestone exit.
 - What the host sends to its model by means other than Compass and its hooks.
 - A compromised developer account or machine.
 - Secrets that detection does not recognize; use `privacy.local` for anything that must never be served.
+- Proving that verification ran or binding results to commits: that is the job of a provenance tool such as TrueNorth MCP ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
 - Verification commands: they are the project's own commands, run with the developer's privileges, exactly as if the developer ran them.

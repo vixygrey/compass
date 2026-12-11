@@ -13,6 +13,8 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Embedded mode:** the library running the daemon's engine in-process, for Rust programs.
 - **Host:** the agent application Compass plugs into, such as Claude Code.
 - **Host support tier:** full (hooks that can deny or ask), partial (permission configuration only), or advisory (neither).
+- **Hook coexistence:** the rules for sharing a host's hook configuration with other tools: Compass keeps their entries, places its own first, and returns only its own decision ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
+- **TrueNorth MCP:** a separate verification and provenance layer by the same author. It proves what happened; Compass helps it happen correctly.
 - **Store** (`Store`): the SQLite database `.compass/state.db`, with one writer task and a pool of readers.
 - **Writer task** (`Writer_Task`): the single task that applies every write, in order.
 
@@ -51,6 +53,8 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Token** (secret token): a placeholder such as `⟦secret:7⟧` that stands for a detected secret within one session ([ADR-0008](decisions/0008-reversible-secret-tokenization.md)).
 - **Vault:** the in-memory, per-session map from tokens to original values.
 - **Local-only file:** a file matched by `privacy.local`, never served by Compass.
+- **Feedback** (verification): fast results that help the agent fix its own change, which is what Compass's verification provides.
+- **Evidence** (verification): results a provenance tool observed and bound to a commit, which is TrueNorth's job, not Compass's.
 - **Logbook** (`Logbook`): the hash-chained operational record of what happened ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)).
 - **Evidence export** (`Evidence_Exporter`): selected logbook entries written as versioned JSON Lines for provenance tools to consume.
 

@@ -85,6 +85,17 @@ Compass owns the layer underneath: what the code is, what changed, which edits a
 
 See [docs/roadmap.md](docs/roadmap.md) for exit criteria and benchmark gates.
 
+## Compass and TrueNorth
+
+[TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp), from the same author, is a verification and provenance layer: it proves that a change was test-verified.
+The two have separate jobs ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)):
+
+- **Compass** helps the agent read and change code correctly.
+- **TrueNorth** proves what happened.
+
+Each works on its own, and neither depends on the other.
+Used together, each installs its own host hooks without disturbing the other's, and Compass's evidence export lets TrueNorth include edits made through Compass in its evidence.
+
 ## Documents
 
 - [VISION.md](VISION.md): why Compass exists and how we judge changes.

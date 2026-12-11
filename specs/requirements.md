@@ -332,7 +332,7 @@ Components named in criteria:
 3. THE Compass binary SHALL require a C toolchain only at build time.
 4. THE Compass binary SHALL NOT contain a model client, inference code, or network client ([ADR-0011](../docs/decisions/0011-no-model-calls.md)).
 5. THE Compass binary SHALL build for macOS and Linux from M0 and for Windows from M5.
-6. THE Compass binary SHALL NOT link TrueNorth MCP ([ADR-0015](../docs/decisions/0015-truenorth-separation.md)).
+6. THE Compass binary SHALL NOT link TrueNorth MCP ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
 ### Requirement 21: Rules engine (M1)
 
@@ -412,6 +412,9 @@ Components named in criteria:
 5. WHEN the Developer runs `compass init --host <name>`, THE Onboarding SHALL write that host's hook and permission configuration and show a diff of any file it changes.
 6. THE Compass documentation and `compass doctor` SHALL report each supported host's tier: full, partial, or advisory.
 7. THE Hook_Adapter SHALL support Claude Code at full tier in M1.
+8. WHEN `compass init --host <name>` writes hook configuration that already contains other tools' hook entries, THE Onboarding SHALL keep those entries byte-for-byte, add Compass's entries ahead of them for the same events, and show the resulting order ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
+9. THE Hook_Adapter SHALL return only its own decision and SHALL NOT read or override other tools' hook decisions.
+10. WHEN `compass doctor` runs, THE Doctor SHALL list other tools' hook entries for each configured host and report whether Compass's entries come first.
 
 ### Requirement 26: Approvals (M1)
 
