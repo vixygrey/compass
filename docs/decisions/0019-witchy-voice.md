@@ -2,7 +2,7 @@
 
 # ADR-0019: Hexward has a witchy voice, and models never hear it
 
-**Status:** Accepted (supersedes [ADR-0013](0013-voice-and-personality.md))
+**Status:** Superseded by [ADR-0030](0030-full-occult-identity.md) (it superseded [ADR-0013](0013-voice-and-personality.md))
 
 ## Context
 

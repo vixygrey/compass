@@ -65,7 +65,7 @@ Invariants to preserve on every change:
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses.
 - Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
-- Follow the vocabulary in `docs/experience.md`: every themed word (ward, seal, grimoire, coven, scry) has a plain meaning nearby.
+- Follow the vocabulary in `docs/experience.md` (The Book of Shadows): every themed word (ward, tome, pact, oath, seal, grimoire, coven, scry) and every themed command has a plain meaning or alias nearby, and identifiers and model-facing text stay plain ([ADR-0030](docs/decisions/0030-full-occult-identity.md)).
 
 ## Checks to run
 
@@ -91,7 +91,7 @@ These are design commitments, not preferences. Do not work around them.
 - **One daemon per repository owns all state**, with one writer task ([ADR-0004](docs/decisions/0004-per-repo-daemon.md)).
 - **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0024](docs/decisions/0024-session-tagged-secret-tokens.md)).
 - **Configuration is TOML only** ([ADR-0014](docs/decisions/0014-toml-only-config.md)).
-- **Two registers:** developer-facing text comes from the message catalogue in the `familiar`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0019](docs/decisions/0019-witchy-voice.md)).
+- **Two registers:** developer-facing text comes from the message catalogue in the `familiar`, `ritual`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0030](docs/decisions/0030-full-occult-identity.md)).
 - **Hexward and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Hexward makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
 ## Rust checks
@@ -110,7 +110,7 @@ cargo test --workspace
 - Run blocking SQLite calls off the async runtime.
 - Every error is typed and carries what happened, why, and what to do next.
 - No `unwrap()` or `expect()` outside tests, except for invariants documented in a comment.
-- New user-facing strings go in the message catalogue with all three voices, never inline.
+- New user-facing strings go in the message catalogue with all four voices, never inline.
 
 ## Do it right the first time
 

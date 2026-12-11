@@ -2,7 +2,7 @@
 
 # ADR-0030: Hexward commits fully to an occult identity, everywhere a person reads
 
-**Status:** Proposed (supersedes [ADR-0019](0019-witchy-voice.md) when accepted)
+**Status:** Accepted (supersedes [ADR-0019](0019-witchy-voice.md))
 **Refs:** [issue #20](https://github.com/vixygrey/hexward-mcp/issues/20)
 
 ## Context
@@ -90,7 +90,7 @@ Commands without a fitting word (`review`, `coverage import`) and the protocol c
 
 ### Visuals
 
-- **Mark:** a hexagram sigil for the README and the GitHub social preview; `⬡` in the terminal.
+- **Mark:** a unicursal hexagram sigil inside a hexagon, with a crescent at its heart, for the README and the GitHub social preview ([assets/sigil.svg](../assets/sigil.svg)); `⬡` in the terminal. The unicursal form is the occult hexagram and is not mistaken for a religious symbol.
 - **Glyphs** come only from blocks that common terminal fonts cover, each with an ASCII fallback:
 
   | Meaning | Glyph | Fallback |
