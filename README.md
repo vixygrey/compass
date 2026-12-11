@@ -16,6 +16,7 @@ Compass runs locally, ships as one static binary, and never calls a model.
 > **Status: design, not shipped software.**
 > This repository holds the design documents for Compass.
 > Every capability described here is intended behavior, and every performance figure is a target to be measured, not a result.
+> Work starts with M0 Keel as a benchmark experiment; later milestones wait for the sequencing gate in [docs/roadmap.md](docs/roadmap.md).
 
 ## What it feels like
 
