@@ -9,7 +9,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 
 - **Daemon** (`Daemon`): the per-repository background process that owns all of Hexward's state ([ADR-0004](decisions/0004-per-repo-daemon.md)).
 - **Session** (`Session`): one connected client, usually one agent's MCP connection. Each session has its own ledger and token vault.
-- **Client:** anything that talks to the daemon: `hexward mcp`, `hexward hook`, the CLI, `hexward watch`, or the library in client mode.
+- **Client:** anything that talks to the daemon: `hexward mcp`, `hexward hook`, the CLI, `hexward scry`, or the library in client mode.
 - **Embedded mode:** the library running the daemon's engine in-process, for Rust programs.
 - **Host:** the agent application Hexward plugs into, such as Claude Code.
 - **Host support tier:** full (hooks that can deny or ask), partial (permission configuration only), or advisory (neither).
@@ -20,7 +20,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 
 ## Index
 
-- **Charting:** building or refreshing the index of the repository.
+- **Indexing** (*tracing* in the `familiar` voice): building or refreshing the index of the repository.
 - **Tier** (`Tier`): how a file is indexed. *Full*: a grammar exists, so symbols and references are extracted. *Content*: text without a grammar, served and editable but without symbols. *Opaque*: binary, generated, or oversized, tracked by path only.
 - **Symbol key** (`Symbol_Key`): the stable identity of a symbol: file, kind, qualified path, and ordinal ([ADR-0003](decisions/0003-stable-symbol-keys.md)).
 - **Body hash:** the BLAKE3 hash of a symbol's source span.
@@ -39,7 +39,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Change set** (`Change_Set`): a group of edits and file operations applied all-or-nothing.
 - **Gate pipeline** (`Pipeline`): the fixed sequence of checks every change set passes before and after the commit point ([ADR-0006](decisions/0006-gate-pipeline.md)).
 - **Commit point:** the single step at which files change on disk.
-- **Waypoint:** an undo point; one per applied change set ([ADR-0009](decisions/0009-undo-journal.md)).
+- **Undo point** (*seal* in the `familiar` voice): the state before one applied change set, which `undo` restores; one per change set ([ADR-0009](decisions/0009-undo-journal.md)).
 - **Journal:** the stored original contents that make undo possible.
 
 ## Rules and safety
@@ -58,7 +58,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Logbook** (`Logbook`): the hash-chained operational record of what happened ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)).
 - **Evidence export** (`Evidence_Exporter`): selected logbook entries written as versioned JSON Lines for provenance tools to consume.
 
-## Insight and fleet (MLP)
+## Insight and leases (MLP)
 
 - **Codemod:** a structural search-and-replace applied as one change set.
 - **Impact:** the symbols, callers, public API, and tests a change touches.
@@ -66,17 +66,20 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Review:** a deterministic summary of a change set.
 - **Diagnostic** (`Diagnostic`): a parsed compiler, linter, or test message mapped to a symbol and anchors.
 - **Context bundle:** the ranked, budgeted set of outlines and lines returned by `context`.
-- **Fleet:** several sessions working in one repository.
+- **Coven:** several sessions working in one repository (plain: multiple agents).
 - **Lease** (`Lease`): a session's claim on files or symbols, advisory or enforced, with an expiry.
 - **Policy pack:** a reusable, versioned set of rules that a project can extend.
 
 ## Experience
 
-- **Voice:** `crew`, `plain`, or `quiet`; changes wording, never facts ([ADR-0013](decisions/0013-voice-and-personality.md)).
+- **Voice:** `familiar`, `plain`, or `quiet`; changes wording, never facts ([ADR-0019](decisions/0019-witchy-voice.md)).
 - **Model register:** the terse, structured style used for everything a model reads.
 - **Envelope:** the common shape of every tool result: status, payload, notices, hint.
-- **Bearings:** Hexward's status in this repository (`hexward bearings`, alias `status`).
-- **Watch:** the live activity view (`hexward watch`).
-- **Moment:** a highlighted event in watch, such as a caught stale edit or a rule that held.
+- **Sight:** Hexward's status in this repository (`hexward sight`, alias `status`).
+- **Scry:** the live activity view (`hexward scry`, alias `watch`).
+- **Grimoire:** the logbook as the developer sees it (`hexward grimoire`, alias `audit`).
+- **Ward:** a rule, or any protection that refuses an unsafe change; "ward held" means one blocked a change.
+- **Seal:** an undo point, in the `familiar` voice.
+- **Moment:** a highlighted event in scry, such as a caught stale edit or a ward that held.
 - **Recap:** the short summary written when a session ends.
 - **Task suite:** the benchmark that runs agents on representative tasks with and without Hexward.

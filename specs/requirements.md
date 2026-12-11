@@ -27,7 +27,7 @@ User-facing wording follows [docs/experience.md](../docs/experience.md).
 | Rules, pipeline, verification, undo, hooks, approvals | 21–26 | M1 |
 | Privacy, logbook, and evidence export | 27–29, 41 | M2 |
 | Insight | 30–34 | M3 |
-| Fleet and watch | 35–36 | M4 |
+| Leases and watch | 35–36 | M4 |
 | Packs, stats, polish | 38–40 | M5 |
 | Retired | 37 | n/a |
 
@@ -35,7 +35,7 @@ User-facing wording follows [docs/experience.md](../docs/experience.md).
 
 Terms are defined in [docs/glossary.md](../docs/glossary.md).
 Components named in criteria:
-`Daemon`, `Session_Manager`, `MCP_Adapter`, `Store`, `Writer_Task`, `Read_Pool`, `Indexer`, `Index_Validator`, `Outliner`, `Grounding_Service`, `Ref_Graph`, `Grep_Engine`, `Ledger`, `Edit_Engine`, `Pipeline`, `Config_Loader`, `Onboarding`, `Doctor`, `Message_Catalogue`, `Library`, `Benchmark_Harness`, `Rules_Engine`, `Verifier`, `Journal`, `Hook_Adapter`, `Approval_Gate`, `Tokenizer`, `Privacy_Guard`, `Logbook`, `Evidence_Exporter`, `Codemod_Engine`, `Impact_Analyzer`, `Reviewer`, `Diagnostics_Mapper`, `Context_Builder`, `Fleet_Manager`, `Watch`, `Pack_Manager`, `Stats`.
+`Daemon`, `Session_Manager`, `MCP_Adapter`, `Store`, `Writer_Task`, `Read_Pool`, `Indexer`, `Index_Validator`, `Outliner`, `Grounding_Service`, `Ref_Graph`, `Grep_Engine`, `Ledger`, `Edit_Engine`, `Pipeline`, `Config_Loader`, `Onboarding`, `Doctor`, `Message_Catalogue`, `Library`, `Benchmark_Harness`, `Rules_Engine`, `Verifier`, `Journal`, `Hook_Adapter`, `Approval_Gate`, `Tokenizer`, `Privacy_Guard`, `Logbook`, `Evidence_Exporter`, `Codemod_Engine`, `Impact_Analyzer`, `Reviewer`, `Diagnostics_Mapper`, `Context_Builder`, `Lease_Manager`, `Watch`, `Pack_Manager`, `Stats`.
 
 ## Requirements
 
@@ -88,7 +88,7 @@ Components named in criteria:
 6. IF a migration fails, THEN THE Store SHALL roll it back and remain at the previous version.
 7. IF the store's schema version is newer than the running binary supports, THEN THE Daemon SHALL refuse to start and report both versions.
 
-### Requirement 4: Charting and tiers (M0)
+### Requirement 4: Indexing and tiers (M0)
 
 **Capabilities:** F03
 
@@ -99,9 +99,9 @@ Components named in criteria:
 1. THE Indexer SHALL walk the repository with the `ignore` crate, respecting `.gitignore`, `.ignore`, and the configured exclusions.
 2. THE Indexer SHALL classify every non-ignored file as exactly one of full (a bundled grammar applies), content (text without a grammar), or opaque (binary, generated, or above the size cap).
 3. THE Indexer SHALL record a file-level BLAKE3 hash for every full and content file, and only the path, size, and modification time for opaque files.
-4. THE Indexer SHALL commit each file's rows as one unit, so that an interrupted charting run leaves a valid partial index.
-5. WHEN charting resumes after an interruption, THE Indexer SHALL skip files whose stored hash matches disk.
-6. WHILE charting runs in an interactive terminal, THE Onboarding SHALL show files charted, symbols found, and elapsed time.
+4. THE Indexer SHALL commit each file's rows as one unit, so that an interrupted indexing run leaves a valid partial index.
+5. WHEN indexing resumes after an interruption, THE Indexer SHALL skip files whose stored hash matches disk.
+6. WHILE indexing runs in an interactive terminal, THE Onboarding SHALL show files indexed, symbols found, and elapsed time.
 
 ### Requirement 5: Structural index (M0)
 
@@ -268,9 +268,9 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `hexward init`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and one example rule, chart the repository, and finish with a bearings card.
+1. WHEN the Developer runs `hexward init`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and one example rule, index the repository, and finish with a sight card.
 2. WHEN `hexward init` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
-3. WHEN the Developer runs `hexward bearings`, THE Daemon SHALL report index freshness, connected sessions, host hook status, loaded rules, the last waypoint, and items needing attention.
+3. WHEN the Developer runs `hexward sight`, THE Daemon SHALL report index freshness, connected sessions, host hook status, loaded rules, the last undo point, and items needing attention.
 4. WHEN the Developer runs `hexward doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, hooks, and git, and report each problem with its cause and an exact fix.
 5. WHEN the Developer runs `hexward doctor --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
 
@@ -282,7 +282,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Message_Catalogue SHALL hold every developer-facing message, each with a code, its facts, and renderings for the `crew`, `plain`, and `quiet` voices ([ADR-0013](../docs/decisions/0013-voice-and-personality.md)).
+1. THE Message_Catalogue SHALL hold every developer-facing message, each with a code, its facts, and renderings for the `familiar`, `plain`, and `quiet` voices ([ADR-0019](../docs/decisions/0019-witchy-voice.md)).
 2. THE Message_Catalogue SHALL render the same facts in every voice.
 3. EVERY error message SHALL state what happened, why, and what to do next.
 4. WHERE `NO_COLOR` is set or output is not a terminal, THE CLI SHALL emit no color, animation, or box drawing.
@@ -382,7 +382,7 @@ Components named in criteria:
 7. WHEN `verify` is called with scope `full`, THE Verifier SHALL run every declared command, including commands whose scope is `full`.
 8. THE Verifier SHALL run commands in the repository root with the Developer's environment, and THE documentation SHALL state that they run with the Developer's privileges.
 
-### Requirement 24: Undo waypoints (M1)
+### Requirement 24: Undo points (M1)
 
 **Capabilities:** F20
 
@@ -390,12 +390,12 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN a change set is applied, THE Journal SHALL record a waypoint with the original contents or absence of every touched path and the resulting file hashes ([ADR-0009](../docs/decisions/0009-undo-journal.md)).
-2. WHEN `undo` is called by the agent or `hexward undo` by the Developer, THE Journal SHALL restore the most recent waypoint, or the one named, and re-index the touched files.
-3. IF a file in the waypoint has changed since the change set was applied, THEN THE Journal SHALL ask the Developer to keep their version, undo anyway, or cancel, and SHALL NOT overwrite the file without that decision.
+1. WHEN a change set is applied, THE Journal SHALL record an undo point with the original contents or absence of every touched path and the resulting file hashes ([ADR-0009](../docs/decisions/0009-undo-journal.md)).
+2. WHEN `undo` is called by the agent or `hexward undo` by the Developer, THE Journal SHALL restore the most recent undo point, or the one named, and re-index the touched files.
+3. IF a file in the undo point has changed since the change set was applied, THEN THE Journal SHALL ask the Developer to keep their version, undo anyway, or cancel, and SHALL NOT overwrite the file without that decision.
 4. WHEN an undo is requested without a Developer present, THE Journal SHALL apply the unattended policy and cancel on conflict.
-5. THE Journal SHALL keep waypoints within the configured window (default 50 waypoints or 7 days) and report when a requested waypoint has expired.
-6. THE Journal SHALL record each undo as its own waypoint, so that an undo can be undone.
+5. THE Journal SHALL keep undo points within the configured window (default 50 undo points or 7 days) and report when a requested undo point has expired.
+6. THE Journal SHALL record each undo as its own undo point, so that an undo can be undone.
 
 ### Requirement 25: Host hooks and host setup (M1)
 
@@ -424,7 +424,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `hexward watch` (M4), a desktop notification where available, and the edit result.
+1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `hexward scry` (M4), a desktop notification where available, and the edit result.
 2. THE Approval_Gate SHALL present the operation, paths, the rules that required approval, and a diff or review summary (M3).
 3. WHILE an approval is pending, THE Approval_Gate SHALL hold the change set unapplied for up to the configured wait (default 120 seconds) and then return a pending result with an approval id.
 4. WHEN the Developer runs `hexward approve <id>` or `hexward deny <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
@@ -473,8 +473,8 @@ Components named in criteria:
 1. THE Logbook SHALL append an entry for every applied change set, undo, rule violation, approval request and decision, verification run, hook decision, and session start and end ([ADR-0012](../docs/decisions/0012-hash-chained-logbook.md)).
 2. EACH entry SHALL include a timestamp, session, kind, structured details, and the hash of the previous entry.
 3. THE Logbook SHALL record served-content summaries per session (paths, byte counts, tokens issued, withheld files) and SHALL NOT record source text or secret values.
-4. WHEN the Developer runs `hexward logbook verify`, THE Logbook SHALL recompute the chain and report the first entry where it breaks, if any.
-5. WHEN the Developer runs `hexward logbook` (alias `audit`) with filters, THE Logbook SHALL list matching entries, and with `--export` write them as JSON Lines.
+4. WHEN the Developer runs `hexward grimoire verify`, THE Logbook SHALL recompute the chain and report the first entry where it breaks, if any.
+5. WHEN the Developer runs `hexward grimoire` (alias `audit`) with filters, THE Logbook SHALL list matching entries, and with `--export` write them as JSON Lines.
 
 ### Requirement 30: Structural codemods (M3)
 
@@ -512,7 +512,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN the agent calls `review` with a change set or a waypoint range, THE Reviewer SHALL return symbols added, changed, removed, and renamed; public API signature changes; dependency changes; rules evaluated with results; and verification results.
+1. WHEN the agent calls `review` with a change set or an undo point range, THE Reviewer SHALL return symbols added, changed, removed, and renamed; public API signature changes; dependency changes; rules evaluated with results; and verification results.
 2. THE Reviewer SHALL produce its summary deterministically from the index, journal, and logbook, without calling a model.
 3. THE Reviewer SHALL render the summary as structured data for the agent, as an approval card section, and as Markdown with `hexward review --markdown` for pull request descriptions.
 4. THE Reviewer SHALL attach a review to every edit result when `annotate.review` is enabled.
@@ -543,7 +543,7 @@ Components named in criteria:
 3. THE Context_Builder SHALL report which items were omitted and the budget each would need.
 4. THE Context_Builder SHALL rank deterministically from reference distance, resolution, and recent change history.
 
-### Requirement 35: Fleet (M4)
+### Requirement 35: Leases (M4)
 
 **Capabilities:** F31
 
@@ -551,12 +551,12 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN a session calls `lease` with files or symbols, THE Fleet_Manager SHALL grant the lease if no other session holds a conflicting one, and otherwise report the holder.
-2. THE Fleet_Manager SHALL expire a lease after its time to live (default 10 minutes), extended automatically by the holder's activity on the leased items.
-3. WHERE `fleet.mode = "enforced"`, THE Pipeline SHALL reject a change set touching items leased by another session and name the holder.
-4. WHERE `fleet.mode = "advisory"` (the default), THE Pipeline SHALL apply the change set and include a notice naming the other holder.
-5. WHEN a session edits a file without holding a lease and no one else holds one, THE Fleet_Manager SHALL grant it an implicit lease on the touched symbols.
-6. WHEN a session ends, THE Fleet_Manager SHALL release its leases.
+1. WHEN a session calls `lease` with files or symbols, THE Lease_Manager SHALL grant the lease if no other session holds a conflicting one, and otherwise report the holder.
+2. THE Lease_Manager SHALL expire a lease after its time to live (default 10 minutes), extended automatically by the holder's activity on the leased items.
+3. WHERE `leases.mode = "enforced"`, THE Pipeline SHALL reject a change set touching items leased by another session and name the holder.
+4. WHERE `leases.mode = "advisory"` (the default), THE Pipeline SHALL apply the change set and include a notice naming the other holder.
+5. WHEN a session edits a file without holding a lease and no one else holds one, THE Lease_Manager SHALL grant it an implicit lease on the touched symbols.
+6. WHEN a session ends, THE Lease_Manager SHALL release its leases.
 
 ### Requirement 36: Watch (M4)
 
@@ -566,8 +566,8 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `hexward watch`, THE Watch SHALL show a live feed of events, highlighted moments for safety catches, the fleet view, session counters, and pending approvals, following the experience guide.
-2. THE Watch SHALL let the Developer approve or deny the selected approval with one key, view its diff or review, and undo the last waypoint after confirmation.
+1. WHEN the Developer runs `hexward scry`, THE Watch SHALL show a live feed of events, highlighted moments for safety catches, the coven view (which session holds which leases), session counters, and pending approvals, following the experience guide.
+2. THE Watch SHALL let the Developer approve or deny the selected approval with one key, view its diff or review, and undo the last undo point after confirmation.
 3. THE Watch SHALL keep responding to input within 50ms while events arrive.
 4. WHEN run with `--plain` or without a terminal, THE Watch SHALL stream the same events as text lines.
 5. THE Watch SHALL use the configured theme and voice and respect `NO_COLOR`, reduced motion, and screen-reader mode.
@@ -614,7 +614,7 @@ This number is not reused.
 
 #### Acceptance Criteria
 
-1. THE CLI SHALL ship the `chart`, `night-watch`, `signal`, and `mono` themes in light and dark variants, selectable in user config.
+1. THE CLI SHALL ship the `yozakura`, `higanbana`, `carmilla`, `bone`, and `mono` themes in light and dark variants, selectable in user config.
 2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command.
 3. THE Hexward binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
 4. THE Benchmark_Harness SHALL run integration tests on Windows in continuous integration.
@@ -629,7 +629,7 @@ This number is not reused.
 
 1. WHEN the Developer or a tool runs `hexward evidence export`, THE Evidence_Exporter SHALL write logbook entries of the kinds change set applied, undo, rule result, approval request and decision, verification result, and hook decision as JSON Lines matching a published, versioned schema ([ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md)).
 2. EACH exported record SHALL include its logbook sequence number and chain hash.
-3. EACH change set record SHALL include the paths, file hashes before and after, the anchors used with their freshness result (`fresh` or `relocated`), rule results, approval ids, the waypoint id, and the session label.
+3. EACH change set record SHALL include the paths, file hashes before and after, the anchors used with their freshness result (`fresh` or `relocated`), rule results, approval ids, the undo point id, and the session label.
 4. THE Evidence_Exporter SHALL accept a starting sequence number or time, and WHEN `--follow` is given, SHALL keep streaming new records as they are appended.
 5. THE Evidence_Exporter SHALL NOT export source text or secret values.
 6. THE Evidence_Exporter SHALL change the record schema only with a schema version change documented in the repository.

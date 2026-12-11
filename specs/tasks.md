@@ -5,15 +5,15 @@
 ## Overview
 
 This plan implements [requirements.md](requirements.md) following [design.md](design.md), milestone by milestone.
-Groups 1–9 are M0 Keel, 10–15 are M1 Rudder, and 16–19 are M2 Lantern; together they are the MVP.
-Groups 20–25 are M3 Chart, 26–28 are M4 Fleet, and 29–33 are M5 Logbook; together they complete the MLP.
+Groups 1–9 are M0 Salt, 10–15 are M1 Ward, and 16–19 are M2 Veil; together they are the MVP.
+Groups 20–25 are M3 Augury, 26–28 are M4 Coven, and 29–33 are M5 Bloom; together they complete the MLP.
 
 Every property-test task is mandatory: a milestone checkpoint passes only when all of its properties pass.
 Each group lists what it depends on; no task depends on a component from a later milestone.
 
 ## Tasks
 
-### M0 Keel
+### M0 Salt
 
 - [ ] 1. Workspace, store, and CI (M0)
   - Depends on: nothing
@@ -40,7 +40,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 2.5 Property test: **Property 21: Envelopes are always well formed**
     - _Validates: Requirements 2.4, 2.5_
 
-- [ ] 3. Charting and the structural index (M0)
+- [ ] 3. Walking, tiers, and the structural index (M0)
   - Depends on: 1
   - [ ] 3.1 Implement the ignore-aware walker, tier classification, file hashes, and per-file commit units with resume
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
@@ -50,7 +50,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 5.4, 5.5_
   - [ ] 3.4 Property test: **Property 12: Tier classification is total and exclusive**
     - _Validates: Requirements 4.1, 4.2, 4.3_
-  - [ ] 3.5 Property test: **Property 13: Interrupted charting converges**
+  - [ ] 3.5 Property test: **Property 13: Interrupted indexing converges**
     - _Validates: Requirements 4.4, 4.5_
   - [ ] 3.6 Property test: **Property 10: Stable keys survive re-indexing**
     - _Validates: Requirements 5.4, 5.5_
@@ -135,14 +135,14 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 2 (8.1–8.3), 3 and 7 (8.4–8.6)
   - [ ] 8.1 Implement the Config_Loader layers, schemas, `explain`, all-or-nothing loading, and live reload
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5_
-  - [ ] 8.2 Implement the Message_Catalogue with `crew`, `plain`, and `quiet` voices and the build-time fact check
+  - [ ] 8.2 Implement the Message_Catalogue with `familiar`, `plain`, and `quiet` voices and the build-time fact check
     - Write the initial catalogue from the examples in docs/experience.md
     - _Requirements: 17.1, 17.2, 17.3_
-  - [ ] 8.3 Implement terminal capability detection, the delayed compass-needle spinner, the `chart` theme, and `--json` output
+  - [ ] 8.3 Implement terminal capability detection, the delayed spinner, the default `yozakura` theme, and `--json` output
     - _Requirements: 17.4, 17.5, 17.6, 17.7, 17.8_
-  - [ ] 8.4 Implement `hexward init` with charting progress and the bearings card
+  - [ ] 8.4 Implement `hexward init` with indexing progress and the sight card
     - _Requirements: 4.6, 16.1, 16.2_
-  - [ ] 8.5 Implement `hexward bearings`
+  - [ ] 8.5 Implement `hexward sight`
     - _Requirements: 16.3_
   - [ ] 8.6 Implement `hexward doctor` and `--fix`
     - _Requirements: 16.4, 16.5_
@@ -165,7 +165,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 19.4_
   - [ ] 9.5 Checkpoint: M0 exit criterion in docs/roadmap.md
 
-### M1 Rudder
+### M1 Ward
 
 - [ ] 10. Rules engine (M1)
   - Depends on: 6, 8
@@ -187,7 +187,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 12. Undo (M1)
   - Depends on: 6
-  - [ ] 12.1 Implement the Journal, waypoints, retention, and undo through the apply step
+  - [ ] 12.1 Implement the Journal, undo points, retention, and undo through the apply step
     - _Requirements: 24.1, 24.2, 24.5, 24.6_
   - [ ] 12.2 Implement conflict detection with the keep, undo anyway, or cancel decision and the unattended policy
     - _Requirements: 24.3, 24.4_
@@ -221,7 +221,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 19.4_
   - [ ] 15.2 Checkpoint: M1 exit criterion in docs/roadmap.md
 
-### M2 Lantern (MVP)
+### M2 Veil (MVP)
 
 - [ ] 16. Secret tokenization (M2)
   - Depends on: 6, 7
@@ -247,7 +247,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 13
   - [ ] 18.1 Implement hash-chained entries for every required event, without source text or secrets
     - _Requirements: 29.1, 29.2, 29.3, 26.7_
-  - [ ] 18.2 Implement `hexward logbook`, filters, export, and `verify`
+  - [ ] 18.2 Implement `hexward grimoire`, filters, export, and `verify`
     - _Requirements: 29.4, 29.5_
   - [ ] 18.3 Property test: **Property 34: The logbook is complete and tamper-evident**
     - _Validates: Requirements 29.1, 29.2, 29.3, 29.4_
@@ -262,7 +262,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 19.4_
   - [ ] 19.3 Checkpoint: M2 exit criterion in docs/roadmap.md; tag v0.3
 
-### M3 Chart
+### M3 Augury
 
 - [ ] 20. Structural codemods (M3)
   - Depends on: 10, 16
@@ -306,9 +306,9 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 19.4_
   - [ ] 25.2 Checkpoint: M3 exit criterion in docs/roadmap.md
 
-### M4 Fleet
+### M4 Coven
 
-- [ ] 26. Fleet (M4)
+- [ ] 26. Leases (M4)
   - Depends on: 2, 6
   - [ ] 26.1 Implement leases, conflicts, expiry with activity renewal, implicit leases, release on session end, and the `lease` and `release` tools
     - _Requirements: 2.2, 35.1, 35.2, 35.5, 35.6_
@@ -319,7 +319,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 27. Watch (M4)
   - Depends on: 13, 18, 22, 26
-  - [ ] 27.1 Implement `hexward watch`: feed, moments, fleet view, counters, approvals, themes, and voices, per docs/experience.md
+  - [ ] 27.1 Implement `hexward scry`: feed, moments, coven view, counters, approvals, themes, and voices, per docs/experience.md
     - _Requirements: 36.1, 36.5_
   - [ ] 27.2 Implement one-key approvals, diff and review views, confirmed undo, and input responsiveness under load
     - _Requirements: 36.2, 36.3_
@@ -333,7 +333,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 19.4_
   - [ ] 28.2 Checkpoint: M4 exit criterion in docs/roadmap.md
 
-### M5 Logbook (MLP)
+### M5 Bloom (MLP)
 
 - ~~29. Commit provenance (M5)~~ Retired: commit provenance was retired by [ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md). This number is not reused.
 
@@ -355,7 +355,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 32. Polish and Windows (M5)
   - Depends on: 8, 27
-  - [ ] 32.1 Ship the `chart`, `night-watch`, `signal`, and `mono` themes in light and dark variants
+  - [ ] 32.1 Ship the `yozakura`, `higanbana`, `carmilla`, `bone`, and `mono` themes in light and dark variants
     - _Requirements: 40.1_
   - [ ] 32.2 Generate shell completions and man pages
     - _Requirements: 40.2_

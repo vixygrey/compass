@@ -2,7 +2,7 @@
 
 # ADR-0013: Hexward has a voice, and models never hear it
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0019](0019-witchy-voice.md)
 
 ## Context
 
