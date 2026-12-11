@@ -1,0 +1,16 @@
+[package]
+name = "hexward-voice"
+description = "Message_Catalogue, renderers, themes, and terminal capability detection."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[package.metadata.hexward]
+milestone = "M0"
+composition = false
+
+[lints]
+workspace = true

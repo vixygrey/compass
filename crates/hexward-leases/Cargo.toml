@@ -1,0 +1,16 @@
+[package]
+name = "hexward-leases"
+description = "Lease_Manager."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[package.metadata.hexward]
+milestone = "M4"
+composition = false
+
+[lints]
+workspace = true

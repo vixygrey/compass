@@ -61,7 +61,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 | `hexward-tui` | Watch | M4 |
 | `hexward-stats` | Stats | M5 |
 | `hexward` | Public library facade: client and embedded modes | M0 |
-| `hexward-cli` | The `hexward` binary and all subcommands | M0 |
+| `hexward-cli` | The `hexward` binary and all subcommands, parsed with `clap` | M0 |
 | `hexward-bench` | Fixture corpus, task suite runner, criterion benches, test-support generators | M0 |
 
 Crates depend downward.
