@@ -9,7 +9,7 @@ It plugs into the agent you already use (Claude Code, Codex, OpenCode, or any cl
 
 - **Grounding.** The agent queries your repository as a typed structure (symbols, references, folded outlines) instead of guessing names and reading whole files.
 - **Edits that can't clobber.** Every line the agent is shown carries a `LINE:HASH` tag. Edits name those tags, are checked against the file on disk, apply all-or-nothing across files, and can be undone.
-- **Rules that hold.** Project rules run as deterministic Rust code before a change lands, and host hooks apply the same rules to the agent's built-in tools, so a prompt can't talk its way around them.
+- **Rules that hold.** Project rules run as deterministic Rust code before a change lands, and, on hosts with pre-tool hooks (Claude Code first), host hooks hold the agent's built-in tools to the same rules, so a prompt can't talk its way around them.
 
 Hexward runs locally, ships as one static binary, and never calls a model.
 
@@ -29,7 +29,7 @@ $ hexward init --host claude-code
 
   ✓ 1,284 files traced    rust · typescript · toml · sql
   ✓ 9,912 symbols found    in 3.1s
-  ✓ Claude Code hooked up  native edits now route through Hexward
+  ✓ Claude Code hooked up  native edits now go to Hexward's edit tool
   ✓ hexward.toml written   1 example rule, 1 verification command
 
   The circle is cast. Start Claude Code here and ask it to find something.

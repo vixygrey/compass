@@ -59,8 +59,8 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 3
   - [ ] 4.1 Implement the startup scan, filesystem watching, git ref watching, and fallback scan
     - _Requirements: 6.1, 6.2, 6.3_
-  - [ ] 4.2 Implement verify on read, the pending set with timeout, and always-hash paths
-    - _Requirements: 6.4, 6.5, 6.6_
+  - [ ] 4.2 Implement verify on read, the pending set with timeout, always-hash paths, and racy-file hashing
+    - _Requirements: 6.4, 6.5, 6.6, 6.8_
   - [ ] 4.3 Property test: **Property 9: The index equals a fresh index**
     - _Validates: Requirements 4.3, 5.1, 6.1, 6.2_
 
@@ -93,7 +93,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 5.13 Drop every session's served lines for a file changed outside Hexward, and add the file-changed notice to the next result
     - _Requirements: 6.7_
   - [ ] 5.14 Property test: **Property 11: Queries reflect disk**
-    - _Validates: Requirements 6.4, 6.7_
+    - _Validates: Requirements 6.4, 6.7, 6.8_
 
 - [ ] 6. Editing and the pipeline skeleton (M0)
   - Depends on: 5
@@ -203,10 +203,10 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 24.1, 24.2, 24.5, 24.6_
   - [ ] 12.2 Implement conflict detection with the keep, undo anyway, or cancel decision and the unattended policy
     - _Requirements: 24.3, 24.4_
-  - [ ] 12.3 Add the `undo` tool and `hexward undo`
-    - _Requirements: 2.2_
+  - [ ] 12.3 Add the `undo` tool and `hexward undo`, applied through the Pipeline's gates
+    - _Requirements: 2.2, 24.8_
   - [ ] 12.4 Property test: **Property 28: Undo is exact and never clobbers**
-    - _Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6_
+    - _Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6, 24.8_
 
 - [ ] 13. Approvals (M1)
   - Depends on: 6, 7, 10

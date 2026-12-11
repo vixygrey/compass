@@ -12,7 +12,7 @@ A decision changes only through a new record that supersedes it.
 | [0002](0002-line-hash-anchors.md) | Lines are addressed by `LINE:HASH` anchors | Superseded by 0023 |
 | [0003](0003-stable-symbol-keys.md) | Symbols have stable keys and are updated by diff | Accepted |
 | [0004](0004-per-repo-daemon.md) | One daemon per repository owns all state | Accepted |
-| [0005](0005-verify-on-read.md) | Every result is checked against disk before it is returned | Accepted |
+| [0005](0005-verify-on-read.md) | Every result is checked against disk before it is returned | Superseded by 0028 |
 | [0006](0006-gate-pipeline.md) | One gate pipeline with a single commit point | Accepted |
 | [0007](0007-enforcement-through-host-hooks.md) | Rules reach native host tools through hooks | Superseded by 0025 |
 | [0008](0008-reversible-secret-tokenization.md) | Secrets are tokenized reversibly, per session | Superseded by 0024 |
@@ -35,3 +35,4 @@ A decision changes only through a new record that supersedes it.
 | [0025](0025-native-write-policy.md) | Hooks cover every native write and fail closed on private reads | Accepted |
 | [0026](0026-apply-journal-recovery.md) | Change sets recover from an apply journal after a crash | Accepted |
 | [0027](0027-logbook-store-and-anchors.md) | The logbook has its own store and records its head outside the repository | Accepted |
+| [0028](0028-racy-freshness.md) | Freshness checks hash racy files, and results are honest about timing | Accepted |

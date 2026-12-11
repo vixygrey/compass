@@ -18,7 +18,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 2. `LINE:HASH` anchors with ledger remapping (ADR-0023).
 3. Stable symbol keys, re-index by diff (ADR-0003).
 4. One daemon per repository; one writer, pooled readers (ADR-0004).
-5. Verify on read (ADR-0005).
+5. Verify on read, hashing racy files (ADR-0028).
 6. One gate pipeline with a single commit point (ADR-0006).
 7. Enforcement on native tools through host hooks (ADR-0025).
 8. Reversible per-session secret tokenization (ADR-0024).
@@ -293,7 +293,7 @@ pub trait Render { fn render(&self, m: &Message, voice: Voice, caps: TermCaps) -
 pub enum Voice { Familiar, Plain, Quiet }
 ```
 
-- Messages are defined in a catalogue file (TOML) compiled into the binary: per code, the fact fields and a template per voice. A build-time check ensures each voice template references every fact field (Property 30).
+- Messages are defined in a catalogue file (TOML) compiled into the binary: per code, the fact fields and a template per voice. A build-time check ensures each voice template references every fact field, except that a `quiet` template may be marked suppressed for messages whose severity needs no attention (Property 23).
 - Errors carry `what`, `why`, and `next`.
 - `TermCaps` covers color depth, width, interactivity, `NO_COLOR`, reduced motion, and screen-reader mode.
 - The model register is a separate renderer in `hexward-protocol` with no access to voices or themes.
@@ -338,7 +338,7 @@ pub enum Severity { Block, Approve, Warn }
 - One directory per undo point under `.hexward/journal/<id>/` with original bytes per path (or an absence marker) and a manifest of resulting hashes and inverse non-derived records.
 - Journal entries are the apply journal entries written from M0 (ADR-0026); from M1 they are kept as undo points.
 - Undo computes current hashes; any mismatch triggers an approval-style prompt (keep, undo anyway, cancel) on the developer decision channel (Requirement 24.7, ADR-0020); unattended requests cancel.
-- Undo itself is applied as a change set through the Pipeline's apply step, producing a new undo point.
+- Undo itself is applied as a change set through the Pipeline: its conflict check replaces the stale check, then the lease, privacy, rules, and approval gates run as for any change set, and the apply step produces a new undo point (Requirement 24.8).
 
 ### Hook_Adapter (`hexward-hooks`, Requirement 25)
 
@@ -550,7 +550,7 @@ JSON rendering:
 
 ```json
 { "status": "ok",
-  "payload": { "applied": true, "undo point": 42, "anchors": { "src/billing/invoice.rs": ["31:77c2", "32:1a0e"] } },
+  "payload": { "applied": true, "undo_point": 42, "anchors": { "src/billing/invoice.rs": ["31:77c2", "32:1a0e"] } },
   "notices": [ { "kind": "relocated", "path": "src/billing/invoice.rs", "from": 30, "to": 31 } ],
   "hint": null }
 ```
@@ -671,9 +671,9 @@ _For any_ file re-indexed after edits that leave some bodies unchanged, those sy
 
 ### Property 11: Queries reflect disk
 
-_For any_ external change made before a query, the query's result for that file reflects the current content, and the affected sessions receive a file-changed notice.
+_For any_ external change made before a query, including same-size changes within one timestamp tick, the query's result for that file reflects the current content, and the affected sessions receive a file-changed notice.
 
-**Validates:** Requirements 6.4, 6.7
+**Validates:** Requirements 6.4, 6.7, 6.8
 
 ### Property 12: Tier classification is total and exclusive
 
@@ -737,13 +737,13 @@ _For any_ tool call, including failing ones, the result validates against the en
 
 ### Property 22: Model-facing text has no decoration
 
-_For any_ tool result, description, or hook message, the text contains no emoji, themed vocabulary, or color codes.
+_For any_ tool result, description, or hook message, the text contains no emoji, no word from the themed vocabulary in docs/experience.md, no status glyph or mark, and no color codes.
 
 **Validates:** Requirements 2.7
 
 ### Property 23: Voices carry the same facts
 
-_For any_ message and fact values, the `familiar`, `plain`, and `quiet` renderings each contain every fact marked essential, and every error rendering contains what, why, and next.
+_For any_ message and fact values, every rendering a voice shows contains every fact of the message, `quiet` shows every message that needs attention, and every error rendering contains what, why, and next.
 
 **Validates:** Requirements 17.1, 17.2, 17.3
 
@@ -773,9 +773,9 @@ _For any_ command results, a blocking failure is reported and keeps or undoes th
 
 ### Property 28: Undo is exact and never clobbers
 
-_For any_ change set, undo restores prior file contents and the index; if a file changed afterwards, no file is overwritten without a decision, and unattended undo cancels; an undo can itself be undone.
+_For any_ change set, undo restores prior file contents and the index; if a file changed afterwards, no file is overwritten without a decision, and unattended undo cancels; an undo is rejected wherever an equivalent change set would be; an undo can itself be undone.
 
-**Validates:** Requirements 24.1, 24.2, 24.3, 24.4, 24.6
+**Validates:** Requirements 24.1, 24.2, 24.3, 24.4, 24.6, 24.8
 
 ### Property 29: Hook decisions equal policy
 
@@ -803,7 +803,7 @@ _For any_ inbound content containing a token-shaped string absent from the sessi
 
 ### Property 33: Local-only files are never served
 
-_For any_ tool call and `privacy.local` configuration, no result contains content, symbols, or signatures from a local-only file.
+_For any_ tool call and `privacy.local` configuration, no result contains content, symbols, or signatures from a local-only file, and no change set touching a local-only path applies.
 
 **Validates:** Requirements 28.1, 28.3, 28.5
 
