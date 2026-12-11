@@ -63,6 +63,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 | `hexward` | Public library facade: client and embedded modes | M0 |
 | `hexward-cli` | The `hexward` binary and all subcommands, parsed with `clap` | M0 |
 | `hexward-bench` | Fixture corpus, task suite runner, criterion benches, test-support generators | M0 |
+| `xtask` | Development checks run by `cargo xtask check`: spec traceability, crate milestone order, and internal links; never shipped | tooling |
 
 Crates depend downward.
 `hexward-store`, `hexward-protocol`, and `hexward-voice` depend on no feature crate.
@@ -75,7 +76,8 @@ Later features plug in through traits defined in earlier crates, so no feature c
 
 The composition crates (`hexward-daemon`, `hexward`, `hexward-cli`, and `hexward-bench`) are the only crates that may depend on crates first delivered in later milestones.
 Those crates exist as stubs from M0 that register nothing until their milestone, so interfaces compile early.
-A CI script fails the build if any other crate depends on a crate first delivered in a later milestone.
+Each crate records its first milestone and whether it is a composition crate in `[package.metadata.hexward]` (`milestone = "M<n>"` and `composition = true|false`); `xtask` records `tooling = true`.
+`cargo xtask check` fails if any other crate depends on a crate first delivered in a later milestone, or if the metadata and this table disagree.
 
 ### Process view
 
