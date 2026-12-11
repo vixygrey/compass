@@ -105,7 +105,8 @@ When a change needs the developer's say-so, Hexward shows an approval card where
   delete  src/legacy/old_billing.rs   (214 lines, unchanged for 2 years)
   why     rule "deletes-need-approval"
   impact  3 references, all inside src/legacy/        [M3+]
-  [y] approve   [n] deny   [d] diff   [r] review       expires in 2:00
+  code    K7Q2XR   (needed for `hexward approve`; never shown to the agent)
+  [y] approve   [n] deny   [d] diff   [r] review       expires in 15:00
 ```
 
 ### `hexward scry` (M4)

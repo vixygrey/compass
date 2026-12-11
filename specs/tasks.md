@@ -31,10 +31,10 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 1
   - [ ] 2.1 Define the IPC protocol, envelope, error codes, and schema versioning in `hexward-protocol`
     - _Requirements: 2.4, 2.5, 2.6_
-  - [ ] 2.2 Implement the daemon lock, startup, endpoint permissions, client auto-start, and idle exit
-    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
+  - [ ] 2.2 Implement root detection, the daemon lock, startup, endpoint permissions, client auto-start, build-mismatch restarts, and idle exit
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.10, 1.11_
   - [ ] 2.3 Implement the Session_Manager with per-session state and labels
-    - _Requirements: 1.6, 1.8_
+    - _Requirements: 1.6, 1.8, 1.9_
   - [ ] 2.4 Property test: **Property 19: One daemon per repository**
     - _Validates: Requirements 1.1, 1.2, 1.3, 1.4_
   - [ ] 2.5 Property test: **Property 21: Envelopes are always well formed**
@@ -44,8 +44,8 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 1
   - [ ] 3.1 Implement the ignore-aware walker, tier classification, file hashes, and per-file commit units with resume
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
-  - [ ] 3.2 Link the curated grammar set and per-language symbol, reference, import, export, and test queries
-    - _Requirements: 5.1, 5.2, 5.3, 5.6, 5.7_
+  - [ ] 3.2 Link the curated grammar set and per-language symbol, reference, import, export, test, and scope-naming queries
+    - _Requirements: 5.1, 5.2, 5.3, 5.6, 5.7, 5.8_
   - [ ] 3.3 Implement re-index by diff with stable keys and rename detection
     - _Requirements: 5.4, 5.5_
   - [ ] 3.4 Property test: **Property 12: Tier classification is total and exclusive**
@@ -67,13 +67,13 @@ Each group lists what it depends on; no task depends on a component from a later
 - [ ] 5. Ledger and read tools (M0)
   - Depends on: 2, 4
   - [ ] 5.1 Implement the Ledger: recording, anchor resolution, prefix configuration, keyed hashes with the per-repository key, and persistence by session label
-    - _Requirements: 12.1, 12.2, 12.3, 12.7, 12.8_
+    - _Requirements: 12.1, 12.2, 12.3, 12.7, 12.8, 12.10_
   - [ ] 5.2 Implement `map` and `outline`, including content and opaque behavior and file tokens
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
   - [ ] 5.3 Implement `read` by range and symbol, with limits and closest-match errors
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
-  - [ ] 5.4 Implement `find_symbol` with ranked suggestions and the grep hint
-    - _Requirements: 9.1, 9.2, 9.3, 9.4_
+  - [ ] 5.4 Implement `find_symbol` with ranked suggestions and the grep hint, and symbol reference parsing and resolution
+    - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
   - [ ] 5.5 Implement `refs` with resolution labels and truncation reporting
     - _Requirements: 10.1, 10.2, 10.3, 10.4_
   - [ ] 5.6 Implement `grep` with anchors, limits, and typed pattern errors
@@ -94,6 +94,10 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 6.7_
   - [ ] 5.14 Property test: **Property 11: Queries reflect disk**
     - _Validates: Requirements 6.4, 6.7, 6.8_
+  - [ ] 5.15 Property test: **Property 50: Symbol references round-trip**
+    - _Validates: Requirements 5.8, 9.5_
+  - [ ] 5.16 Property test: **Property 51: Resumed ledgers match disk**
+    - _Validates: Requirements 1.9, 12.10_
 
 - [ ] 6. Editing and the pipeline skeleton (M0)
   - Depends on: 5
@@ -108,7 +112,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 6.5 Implement symbol-level edits
     - _Requirements: 14.1, 14.2, 14.3_
   - [ ] 6.6 Property test: **Property 2: Served positions stay true after edits**
-    - _Validates: Requirements 12.6, 13.6_
+    - _Validates: Requirements 12.6, 13.6, 22.9_
   - [ ] 6.7 Property test: **Property 3: Stale edits are rejected or uniquely relocated**
     - _Validates: Requirements 12.4, 12.5, 12.9_
   - [ ] 6.8 Property test: **Property 4: Edits match the line model**
@@ -123,6 +127,8 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Validates: Requirements 22.1, 22.2, 22.3, 22.6_
   - [ ] 6.13 Implement the apply journal and crash recovery on daemon start
     - _Requirements: 22.7, 22.8_
+  - [ ] 6.14 Defer re-validation of in-flight paths until the apply transaction commits
+    - _Requirements: 22.9_
 
 - [ ] 7. MCP adapter and library (M0)
   - Depends on: 5, 6
@@ -187,11 +193,11 @@ Each group lists what it depends on; no task depends on a component from a later
 - [ ] 11. Verification (M1)
   - Depends on: 6, 8
   - [ ] 11.1 Implement the Verifier: declared commands, modes, scopes, timeouts with process groups, trimming, and `on_blocking_failure`
-    - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.6, 23.8_
+    - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.6, 23.8, 23.11_
   - [ ] 11.2 Add the `verify` tool with `change` and `full` scopes
     - _Requirements: 2.2, 23.5, 23.7_
   - [ ] 11.3 Property test: **Property 27: Verification outcomes follow mode and scope**
-    - _Validates: Requirements 23.2, 23.3, 23.4, 23.6_
+    - _Validates: Requirements 23.2, 23.3, 23.4, 23.6, 23.11_
   - [ ] 11.4 Implement `hexward trust`, trust checks before running declared commands, and trust recorded by `hexward init`
     - _Requirements: 16.6, 23.9, 23.10_
   - [ ] 11.5 Property test: **Property 48: Untrusted configuration neither runs commands nor loosens safety**
@@ -212,10 +218,10 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 7, 10
   - [ ] 13.1 Implement the Approval_Gate: requests, digests, MCP elicitation, desktop notification, pending results, and `hexward approve` and `hexward deny`
     - _Requirements: 26.1, 26.2, 26.3, 26.4_
-  - [ ] 13.2 Implement the unattended policy and pre-authorized classes
-    - _Requirements: 26.5, 26.6_
+  - [ ] 13.2 Implement the unattended policy, pre-authorized classes, and approval expiry
+    - _Requirements: 26.5, 26.6, 26.10_
   - [ ] 13.3 Property test: **Property 30: Approval-required changes never apply unapproved**
-    - _Validates: Requirements 26.3, 26.4, 26.5, 26.6, 26.7_ (logging is asserted against the in-memory event stream until the logbook lands in M2)
+    - _Validates: Requirements 26.3, 26.4, 26.5, 26.6, 26.7, 26.10_ (logging is asserted against the in-memory event stream until the logbook lands in M2)
   - [ ] 13.4 Implement confirmation codes and the developer decision channel for approvals and undo conflicts
     - _Requirements: 24.7, 26.8, 26.9_
   - [ ] 13.5 Property test: **Property 46: Developer decisions need a developer channel**
@@ -224,7 +230,7 @@ Each group lists what it depends on; no task depends on a component from a later
 - [ ] 14. Host hooks (M1)
   - Depends on: 10, 13
   - [ ] 14.1 Implement `hexward hook` and the Claude Code adapter at full tier, with timeout fallbacks
-    - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7, 25.12, 25.13_
+    - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7, 25.12, 25.13, 25.14_
   - [ ] 14.2 Implement `hexward init --host` with install plans and diffs, coexistence with other tools' hooks, host tiers and hook order in docs and `doctor`, and hook, rule, and undo point status in `hexward sight` and `hexward doctor`
     - _Requirements: 16.3, 16.4, 25.5, 25.6, 25.8, 25.9, 25.10_
   - [ ] 14.3 Property test: **Property 29: Hook decisions equal policy**
@@ -323,7 +329,7 @@ Each group lists what it depends on; no task depends on a component from a later
 - [ ] 24. Budgeted context (M3)
   - Depends on: 5, 21
   - [ ] 24.1 Implement the Context_Builder with deterministic ranking, reference-tokenizer budgeting, and the omitted list
-    - _Requirements: 2.2, 34.1, 34.2, 34.3, 34.4_
+    - _Requirements: 2.2, 34.1, 34.2, 34.3, 34.4, 34.5_
   - [ ] 24.2 Property test: **Property 39: Context fits its budget**
     - _Validates: Requirements 34.2, 34.3, 34.4_
 
