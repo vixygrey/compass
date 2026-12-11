@@ -1,0 +1,193 @@
+<!-- markdownlint-disable MD013 -->
+
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository.
+Humans should start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for agents.
+
+## What this project is
+
+Compass is a Rust library, MCP server, CLI, and host hook adapters that give AI coding agents grounded reads, hash-validated edits, deterministic rules, and privacy controls.
+It plugs into existing agent hosts; it is **not** an agent harness ([ADR-0001](docs/decisions/0001-library-and-mcp-server.md)).
+
+**Current status: design only.** The repository contains documentation and specs, no Rust code yet.
+Implementation starts with task 1.1 in [specs/tasks.md](specs/tasks.md).
+
+## Read before you change anything
+
+| If you are changing... | Read first |
+| :--- | :--- |
+| Anything | [VISION.md](VISION.md), [docs/overview.md](docs/overview.md) |
+| A design choice | The relevant record in [docs/decisions/](docs/decisions/) |
+| Scope or milestones | [docs/roadmap.md](docs/roadmap.md) |
+| Any user-facing text, CLI output, or tool result wording | [docs/experience.md](docs/experience.md) (normative) |
+| Security or privacy behavior | [docs/threat-model.md](docs/threat-model.md) |
+| Requirements, design, or tasks | All three files in [specs/](specs/), together |
+| Terminology | [docs/glossary.md](docs/glossary.md) |
+
+## Document hierarchy and the spec-first rule
+
+Documents are layered; derived documents must never contradict their sources.
+
+1. `VISION.md`: why. Changes rarely.
+2. `docs/decisions/NNNN-*.md`: design decisions. **Never edit an accepted decision's substance.** Write a new record that supersedes it, and mark the old one `Superseded by ADR-NNNN`.
+3. `docs/overview.md`, `docs/roadmap.md`, `docs/experience.md`, `docs/threat-model.md`: what and when.
+4. `specs/requirements.md` → `specs/design.md` → `specs/tasks.md`: the build spec.
+
+Behavior changes start in the documents. Code follows.
+When you change a source document, update every derived document **in the same change**.
+
+## Identifiers and traceability
+
+These identifiers link the documents. Keep them consistent.
+
+- **Capabilities:** `F01`–`F36` in the overview. Every capability appears in at least one requirement's `**Capabilities:**` line.
+- **Milestones:** `M0` Keel, `M1` Rudder, `M2` Lantern (MVP), `M3` Chart, `M4` Fleet, `M5` Logbook (MLP).
+- **Requirements:** `### Requirement N: Title (Mx)` with numbered EARS criteria (`WHEN … THE <Component> SHALL …`). Cite a criterion as `N.M`.
+- **Components:** names such as `Edit_Engine` and `Ledger` are defined in the requirements glossary; use them exactly.
+- **Properties:** `### Property N: Title` in the design, each with `**Validates:** Requirements …`. Tasks reference them as `**Property N: Title**` with a matching `_Validates: Requirements …_` line.
+- **Tasks:** each leaf task ends with `_Requirements: …_`.
+- **Decisions:** cite as `ADR-NNNN` with a relative link.
+
+Invariants to preserve on every change:
+
+- every requirement criterion is covered by at least one task;
+- every property exists in both the design and the tasks, with identical titles and `Validates` lists;
+- every requirement or property reference points to something that exists;
+- no requirement or task depends on a component from a later milestone;
+- renumbering is a last resort; if you must, update every reference in the same change.
+
+## Writing style
+
+- **One sentence per line** in prose, so diffs stay readable.
+- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`.
+- State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
+- Put costs and limitations next to the feature they belong to. Be candid about weak defenses.
+- Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
+- Follow the vocabulary in `docs/experience.md`: every themed word (bearings, waypoint, logbook, fleet) has a plain meaning nearby.
+
+## Checks to run
+
+```sh
+# Markdown lint (must pass)
+markdownlint -c .markdownlint.json -- README.md VISION.md CONTRIBUTING.md SECURITY.md AGENTS.md docs specs
+```
+
+Traceability scripts are planned in task 1.1. Until they exist, check the invariants above by hand (or with a quick script) before finishing a spec change.
+
+## Product rules that code must honor
+
+These are design commitments, not preferences. Do not work around them.
+
+- **Compass never calls a model** and contains no network client or inference code ([ADR-0011](docs/decisions/0011-no-model-calls.md)).
+- **All file changes go through the gate pipeline**, which has a single commit point; nothing touches the working tree before it ([ADR-0006](docs/decisions/0006-gate-pipeline.md)).
+- **Lines are addressed by `LINE:HASH` anchors**; only served lines are editable ([ADR-0002](docs/decisions/0002-line-hash-anchors.md)).
+- **Symbols keep stable keys**; re-indexing is a diff, never a replace ([ADR-0003](docs/decisions/0003-stable-symbol-keys.md)).
+- **One daemon per repository owns all state**, with one writer task ([ADR-0004](docs/decisions/0004-per-repo-daemon.md)).
+- **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0008](docs/decisions/0008-reversible-secret-tokenization.md)).
+- **Configuration is TOML only** ([ADR-0014](docs/decisions/0014-toml-only-config.md)).
+- **Two registers:** developer-facing text comes from the message catalogue in the `crew`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0013](docs/decisions/0013-voice-and-personality.md)).
+- **TrueNorth MCP is not a dependency** ([ADR-0015](docs/decisions/0015-truenorth-separation.md)).
+
+## When Rust code exists
+
+The workspace layout and crate responsibilities are in [specs/design.md](specs/design.md).
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+- Rust 2024 edition; the MSRV is pinned in `rust-toolchain.toml`.
+- Crates depend downward only; a crate must not depend on one first delivered in a later milestone.
+- Each correctness property is one `proptest` test named after its number (for example `property_02_served_positions_stay_true`), with at least 256 cases. Property tests are mandatory.
+- Run blocking SQLite calls off the async runtime.
+- Every error is typed and carries what happened, why, and what to do next.
+- No `unwrap()` or `expect()` outside tests, except for invariants documented in a comment.
+- New user-facing strings go in the message catalogue with all three voices, never inline.
+
+## Do it right the first time
+
+Quality is not traded for speed or effort in this repository.
+The correct solution is the only acceptable solution, however much work it takes.
+
+- **No hacks, workarounds, or shortcuts.** Fix the root cause, not the symptom.
+- **No deferred correctness.** Do not leave `TODO`, `FIXME`, or "temporary" code that papers over a known problem. If something is out of scope, it gets its own issue, and the current change stays correct without it.
+- **Never silence a signal.** Do not disable, skip, or weaken tests, property tests, lints, CI checks, or compiler warnings to get a change through. An `#[allow(...)]` needs a comment explaining why the lint is wrong in that exact place.
+- **Never swallow errors.** No ignored `Result`s, empty catch-alls, or fallbacks that hide a failure.
+- **No special cases to pass a test.** Tests verify behavior; code never detects or bends around them.
+- **Fix the design when the design is wrong.** If the right solution conflicts with a spec or decision record, stop, change the document first (a new ADR where needed), then implement.
+- **If the right fix is bigger than the task, say so.** Stop, explain what the correct solution requires, and get agreement to widen the scope. Do not ship a smaller workaround in its place.
+- Effort, time, and the size of a diff are never reasons to choose a lesser solution. When in doubt, ask rather than compromise.
+
+## Git workflow
+
+### Trunk-based development
+
+- `main` is the trunk. It is always releasable: it builds, every test and property test passes, and the docs are consistent.
+- All work happens on short-lived branches cut from the latest `main`, merged back within a day or two. There are no long-lived feature, develop, or release branches.
+- Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/42-ledger-remap` or `docs/57-lease-expiry`.
+- Rebase on `main` to stay current; never merge `main` into a branch.
+- Nothing is pushed directly to `main`. Every change lands through a pull request with passing CI.
+- Work too large for one short-lived branch is split into a sequence of issues and pull requests, each leaving `main` correct and complete. Unfinished capabilities stay unwired from user-facing surfaces (not registered as tools, commands, or config keys) until they are done. They are never merged in a broken or half-working state.
+
+### Issue before code
+
+Every change, including documentation, starts with a GitHub issue.
+
+1. **Open or find the issue first.** It states the problem, why it matters, the acceptance criteria, and the spec items it touches (capability, requirement, task, property, or ADR).
+2. **Agree on the approach** in the issue when the change involves a design choice, before writing code.
+3. **Branch from `main`** using the issue number in the branch name.
+4. **Link everything back:** commits reference the issue in a `Refs: #N` footer, and the pull request closes it with `Closes #N`.
+
+If you cannot create or find an issue, stop and ask a human to create one. Do not start the work without it.
+
+### Atomic commits
+
+- One logical change per commit. A commit does one thing completely, and its subject can say what in one line.
+- Every commit builds, passes lint, and passes all tests on its own, so `git bisect` always works.
+- Documents and the code that implements them go in the same commit when they change together.
+- Separate refactors from behavior changes: make the refactor commit first, then the change.
+- Clean up history before opening a pull request. Fold fixes to earlier commits into the commit they belong to (`git commit --fixup` then an autosquash rebase), so no `wip`, `fix typo`, or `address review` commits reach `main`.
+- Never commit `.compass/`, secrets, credentials, or generated build output.
+
+### Conventional Commits
+
+Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```text
+<type>(<optional scope>): <imperative summary, lowercase, no period>
+
+<body: what changed and why, wrapped at 72 columns>
+
+Refs: #<issue>
+```
+
+- **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`.
+- **Scopes:** a crate without the `compass-` prefix (`edit`, `index`, `daemon`, `mcp`), or a document area (`specs`, `adr`, `experience`, `roadmap`).
+- **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer describing the migration.
+- Summaries stay under about 72 characters, for example `feat(edit): remap served lines after applied change sets`.
+
+### Pull requests
+
+- **Title:** a Conventional Commit summary, the same format as a commit subject.
+- **Body:**
+  - `Closes #N`;
+  - what changed and why;
+  - the spec items affected (capabilities, requirements, properties, tasks, ADRs);
+  - how it was verified (tests, property tests, lint, manual checks);
+  - any follow-up issues opened.
+- **Size:** small enough to review in one sitting. Split anything larger into a stack of pull requests that each stand on their own.
+- **Before requesting review,** confirm that:
+  - CI is green;
+  - every commit is atomic and conventional;
+  - docs and specs are updated in the same pull request;
+  - the traceability invariants above hold.
+- **Merge** with rebase-and-merge to keep the atomic commits and a linear history on `main`, then delete the branch.
+
+## When you're unsure
+
+- If a request conflicts with an accepted decision, stop and say so instead of quietly diverging.
+- If the specs are ambiguous, record the question in [docs/open-questions.md](docs/open-questions.md) with how it will be answered, and pick the most conservative reading.
+- Prefer a smaller, complete change over a larger, partial one, but never a smaller incorrect one.
