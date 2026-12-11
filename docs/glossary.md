@@ -1,0 +1,78 @@
+<!-- markdownlint-disable MD013 -->
+
+# Glossary
+
+Each entry gives the term, its name in the specs where different, and its plain meaning.
+Themed words follow the vocabulary rules in [experience.md](experience.md).
+
+## Structure
+
+- **Daemon** (`Daemon`): the per-repository background process that owns all of Compass's state ([ADR-0004](decisions/0004-per-repo-daemon.md)).
+- **Session** (`Session`): one connected client, usually one agent's MCP connection. Each session has its own ledger and token vault.
+- **Client:** anything that talks to the daemon: `compass mcp`, `compass hook`, the CLI, `compass watch`, or the library in client mode.
+- **Embedded mode:** the library running the daemon's engine in-process, for Rust programs.
+- **Host:** the agent application Compass plugs into, such as Claude Code.
+- **Host support tier:** full (hooks that can deny or ask), partial (permission configuration only), or advisory (neither).
+- **Store** (`Store`): the SQLite database `.compass/state.db`, with one writer task and a pool of readers.
+- **Writer task** (`Writer_Task`): the single task that applies every write, in order.
+
+## Index
+
+- **Charting:** building or refreshing the index of the repository.
+- **Tier** (`Tier`): how a file is indexed. *Full*: a grammar exists, so symbols and references are extracted. *Content*: text without a grammar, served and editable but without symbols. *Opaque*: binary, generated, or oversized, tracked by path only.
+- **Symbol key** (`Symbol_Key`): the stable identity of a symbol: file, kind, qualified path, and ordinal ([ADR-0003](decisions/0003-stable-symbol-keys.md)).
+- **Body hash:** the BLAKE3 hash of a symbol's source span.
+- **Reference resolution:** `exact`, `name_match`, or `unresolved`, stating how precisely a reference was matched to a definition.
+- **Freshness** (`Index_Validator`): keeping the index equal to the files on disk ([ADR-0005](decisions/0005-verify-on-read.md)).
+- **Verify on read:** checking each file in a result against disk before returning it.
+- **Outline:** a folded view of a file: signatures, types, and imports, with bodies collapsed.
+
+## Editing
+
+- **Anchor** (`Anchor`): a `LINE:PREFIX` tag on a served line, for example `142:a3f9` ([ADR-0002](decisions/0002-line-hash-anchors.md)).
+- **Served line:** a line some tool returned to a session. Only served lines can be edited.
+- **Ledger** (`Ledger`): the per-session record of served lines (line number and full hash), remapped after every applied edit.
+- **File token:** the file-level hash served with any file view; required to delete a file.
+- **Relocation:** accepting an anchor whose line moved, when exactly one line within the window has the served hash.
+- **Change set** (`Change_Set`): a group of edits and file operations applied all-or-nothing.
+- **Gate pipeline** (`Pipeline`): the fixed sequence of checks every change set passes before and after the commit point ([ADR-0006](decisions/0006-gate-pipeline.md)).
+- **Commit point:** the single step at which files change on disk.
+- **Waypoint:** an undo point; one per applied change set ([ADR-0009](decisions/0009-undo-journal.md)).
+- **Journal:** the stored original contents that make undo possible.
+
+## Rules and safety
+
+- **Rule** (`Rule`): a deterministic check in `compass.toml` or a policy pack. Kinds: path, pattern, dependency, rewrite limit, command.
+- **Pattern rule:** a rule written as a structural code pattern, matched with tree-sitter.
+- **Verification command** (`Verification_Command`): a project command (build, lint, test) run after a change, blocking or advisory.
+- **Approval** (`Approval`): a developer decision required before a change set is applied.
+- **Unattended policy:** what happens to approvals when no developer can answer (deny by default).
+- **Hook decision:** `allow`, `deny`, or `ask`, returned to the host for a native tool call.
+- **Token** (secret token): a placeholder such as `⟦secret:7⟧` that stands for a detected secret within one session ([ADR-0008](decisions/0008-reversible-secret-tokenization.md)).
+- **Vault:** the in-memory, per-session map from tokens to original values.
+- **Local-only file:** a file matched by `privacy.local`, never served by Compass.
+- **Logbook** (`Logbook`): the hash-chained audit record ([ADR-0012](decisions/0012-hash-chained-logbook.md)).
+- **Provenance:** the link from a git commit to the logbook entries for the changes in it.
+
+## Insight and fleet (MLP)
+
+- **Codemod:** a structural search-and-replace applied as one change set.
+- **Impact:** the symbols, callers, public API, and tests a change touches.
+- **Affected tests:** the subset of tests that impact analysis says can observe a change.
+- **Review:** a deterministic summary of a change set.
+- **Diagnostic** (`Diagnostic`): a parsed compiler, linter, or test message mapped to a symbol and anchors.
+- **Context bundle:** the ranked, budgeted set of outlines and lines returned by `context`.
+- **Fleet:** several sessions working in one repository.
+- **Lease** (`Lease`): a session's claim on files or symbols, advisory or enforced, with an expiry.
+- **Policy pack:** a reusable, versioned set of rules that a project can extend.
+
+## Experience
+
+- **Voice:** `crew`, `plain`, or `quiet`; changes wording, never facts ([ADR-0013](decisions/0013-voice-and-personality.md)).
+- **Model register:** the terse, structured style used for everything a model reads.
+- **Envelope:** the common shape of every tool result: status, payload, notices, hint.
+- **Bearings:** Compass's status in this repository (`compass bearings`, alias `status`).
+- **Watch:** the live activity view (`compass watch`).
+- **Moment:** a highlighted event in watch, such as a caught stale edit or a rule that held.
+- **Recap:** the short summary written when a session ends.
+- **Task suite:** the benchmark that runs agents on representative tasks with and without Compass.

@@ -4,41 +4,100 @@
 
 **Give your agent its bearings.**
 
-Compass is a high-performance agent harness written in Rust: the reflex, rigor, and safety layer that sits between an AI coding agent's reasoning and the developer's code. If the frontier model is the CPU that does the deep thinking, Compass is the operating system that keeps it grounded in the real state of a codebase, fast to react, and safe by default.
+Compass is a Rust library and MCP server that gives AI coding agents a grounded, safe way to read and change code.
+It plugs into the agent you already use (Claude Code, Codex, OpenCode, or any client that speaks the Model Context Protocol) and adds three things those agents lack:
 
-It treats a codebase as a queryable, typed graph rather than a bag of text, runs fast local triage and guardrails before the model spends a token, and executes changes through a deterministic Rust core with transactional file integrity and isolated sandboxes. Privacy is the default: nothing leaves the machine unless you explicitly opt in.
+- **Grounding.** The agent queries your repository as a typed structure (symbols, references, folded outlines) instead of guessing names and reading whole files.
+- **Edits that can't clobber.** Every line the agent is shown carries a `LINE:HASH` tag. Edits name those tags, are checked against the file on disk, apply all-or-nothing across files, and can be undone.
+- **Rules that hold.** Project rules run as deterministic Rust code before a change lands, and host hooks apply the same rules to the agent's built-in tools, so a prompt can't talk its way around them.
 
-> **Status: design vision, not shipped software.** Nothing here is implemented yet. This repository currently holds the founding design documents that define the target product and guide the work toward it. Every capability described in the docs is intended behavior, not current behavior, and all performance figures are design targets, not measured results.
+Compass runs locally, ships as one static binary, and never calls a model.
+
+> **Status: design, not shipped software.**
+> This repository holds the design documents for Compass.
+> Every capability described here is intended behavior, and every performance figure is a target to be measured, not a result.
+
+## What it feels like
+
+Setting up a repository:
+
+```text
+$ compass init --host claude-code
+
+  🧭  Taking bearings on ~/src/billing-api
+
+  ✓ 1,284 files charted   rust · typescript · toml · sql
+  ✓ 9,912 symbols indexed  in 3.1s
+  ✓ Claude Code hooked up  native edits now route through Compass
+  ✓ compass.toml written   1 example rule, 1 verification command
+
+  You're set. Start Claude Code here and ask it to find something.
+  Run `compass watch` in another pane to see what it's doing.
+```
+
+What the agent sees when it asks for an outline (no flourishes, just what it needs):
+
+```text
+src/billing/invoice.rs  (rust, 214 lines, 9 symbols)
+  12:4c1e  pub struct Invoice {
+  13:9a07      pub id: InvoiceId,
+  14:e2b5      pub lines: Vec<LineItem>,
+  15:7d3f  }
+  17:0b62  impl Invoice {
+  18:c81a      pub fn total(&self) -> Money { … 11 lines }
+  31:5f90      pub fn apply_discount(&mut self, pct: Percent) -> Result<(), BillingError> { … 23 lines }
+  56:d13c  }
+hint: read(symbol: "Invoice::apply_discount") to see a body.
+```
+
+And when something it tried is unsafe:
+
+```text
+$ compass watch
+  14:02  ⚠ stale edit caught   src/billing/invoice.rs:31
+         You changed this line after the agent read it. Your version is safe;
+         the agent has been asked to re-read.
+```
+
+## How it fits
+
+```mermaid
+flowchart LR
+    DEV[Developer] --> HOST[Agent host: Claude Code, Codex, OpenCode, ...]
+    HOST -- MCP tools --> MCP[compass mcp]
+    HOST -- native tool hooks --> HOOK[compass hook]
+    MCP --> D[(compass daemon, one per repo)]
+    HOOK --> D
+    WATCH[compass watch] --> D
+    D --> REPO[Your repository]
+    D --> STATE[(.compass/state.db)]
+```
+
+The agent host keeps doing what it does well: running the model, the conversation, and its own sandbox.
+Compass owns the layer underneath: what the code is, what changed, which edits are safe, and which rules apply.
+
+## Roadmap at a glance
+
+| Release | Milestones | What you get |
+| :--- | :--- | :--- |
+| **MVP** (v0.3) | M0 Keel, M1 Rudder, M2 Lantern | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, an audit logbook |
+| **MLP** (v1.0) | M3 Chart, M4 Fleet, M5 Logbook | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live watch view, commit provenance, policy packs, stats and recaps |
+
+See [docs/roadmap.md](docs/roadmap.md) for exit criteria and benchmark gates.
 
 ## Documents
 
-- **[VISION.md](VISION.md)** — the north star: what Compass is for, what we believe, and how we judge whether a change belongs.
-- **[specs/compass-overview.md](specs/compass-overview.md)** — the full design synthesis: architecture, the complete capability list, the milestone roadmap, and the design decisions and open questions (section 8).
-- **[specs/](specs/)** — the project-wide requirements, design, and task plan covering every capability and milestone.
-- **[specs/glossary.md](specs/glossary.md)** — one-line definitions of the coined terms (spinal loop, Hashline, the three layers, the provider traits, and more).
+- [VISION.md](VISION.md): why Compass exists and how we judge changes.
+- [docs/overview.md](docs/overview.md): architecture, the capability list, and how Compass compares with what exists.
+- [docs/experience.md](docs/experience.md): voice, personality, and the user experience on every surface.
+- [docs/roadmap.md](docs/roadmap.md): milestones, the MVP and MLP lines, and benchmark gates.
+- [docs/decisions/](docs/decisions/): one record per design decision.
+- [docs/threat-model.md](docs/threat-model.md): what Compass protects against, and what it does not.
+- [docs/open-questions.md](docs/open-questions.md): what is still undecided and how each question gets answered.
+- [docs/glossary.md](docs/glossary.md): every term, with its plain-language meaning.
+- [specs/requirements.md](specs/requirements.md), [specs/design.md](specs/design.md), [specs/tasks.md](specs/tasks.md): the build spec.
 
-New here? Read the vision first for the why, then the overview for the how. The overview's section 8 is the honest ledger of what is decided and what is still open.
-
-## The shape of it
-
-Compass is organized around three layers working together:
-
-- **Reflex (fast):** triage, routing, context pruning, and safety at the speed of local code. Runs a local small model by default; a cloud reflex provider is an opt-in accelerator.
-- **Reasoning (deep):** a swappable frontier or local model handles complex logic, fed only the context it needs.
-- **Rigor (certain):** the deterministic Rust core executes, compiles, and writes with strong isolation, transactional integrity, and a verifiable source of truth.
-
-The "single self-contained binary" identity holds exactly for the grounding core (repository mapping, symbol grounding, folded views, hash-validated editing, search). The most capable configuration reaches for a few external pieces (a container runtime for sandboxed execution, a C toolchain for grammars, the git CLI for writes), plus two optional C++ components that are off by default (`llama-cpp-rs` for faster local inference, and DuckDB for offline skill and memory consolidation). The docs say so plainly rather than overstate the fully-loaded story; the overview's section 8 single-binary reconciliation is the full list.
-
-## Skills and memory
-
-Compass stores the agent's skills and durable repo knowledge as typed rows in the same SQLite engine as its structural index, instead of re-reading Markdown or YAML files every session. The layout is dual on two separate axes:
-
-- **Two SQLite files, one logical store.** A user-level `global.db` holds skills and rules that apply to every project. A per-repo `.compass/state.db` holds repo skills, repo memory, and the code index. Compass joins them with SQLite `ATTACH`, so a remembered fact about a function can be linked to the real symbol and marked stale when that symbol is deleted or rewritten. The global file never holds repo facts. Sessions only read it; it changes when you author or sync skills, under its own lock.
-- **An optional second engine, offline only.** A feature-flagged `compass consolidate` uses DuckDB to analyze recorded session history, update per-repo skill statistics, prune decayed memories, and propose new skills for you to review. It is not in the default binary and nothing in a live session depends on it.
-
-You write skills as ordinary files, `compass skill sync` compiles them into rows, and before each model call Compass recalls only the skills and memories the task needs, offers the model only the tools those skills require, and removes the recalled text from the conversation afterward. Skill safety checks run in the Rust core before a tool call is dispatched, and they can only add restrictions. Everything stays local by default.
-
-This is design intent like the rest of the repository. The design documents list what it costs (injected tokens, extra reflex-judged decisions, a C++ dependency for the optional engine) and what is still unmeasured.
+New here? Read the vision, then the overview, then the experience guide.
 
 ## License
 

@@ -4,934 +4,621 @@
 
 ## Introduction
 
-This spec covers the whole of Compass as described in [VISION.md](../VISION.md), [compass-overview.md](compass-overview.md), and [glossary.md](glossary.md). It replaces the earlier spec that covered only compiled skills and graph-backed memory (#78), whose requirements are folded in here as Requirements 30, 54, and 55.
+This spec defines Compass as a Rust library, MCP server, CLI, and host hook adapters, as described in [VISION.md](../VISION.md), [docs/overview.md](../docs/overview.md), and the decision records in [docs/decisions/](../docs/decisions/).
+It replaces the earlier full-harness spec ([ADR-0001](../docs/decisions/0001-library-and-mcp-server.md)).
 
-Compass is a Rust agent harness that sits between an AI coding agent's reasoning model and a developer's code. It has three layers: Reflex (fast local triage and guardrails), Reasoning (a swappable model fed pruned context), and Rigor (a deterministic Rust core for indexing, editing, and execution). The spinal loop drives all three.
+Each requirement names the capabilities it implements (F01 to F36 in the overview) and the milestone that delivers it.
+Milestones M0 to M2 form the Minimum Viable Product (MVP); M3 to M5 complete the Minimum Lovable Product (MLP).
+Where one requirement spans milestones, individual criteria carry their own milestone tag.
 
-Capability numbers such as #7 or #44 refer to section 3 of the overview. Every requirement is tagged with the milestone that delivers it. Milestones 0 to 3 form the Minimum Lovable Product (MLP). Milestones 4 to 8 are committed and follow the MLP in dependency order.
+All behavior is intended behavior.
+Latency and size figures are targets recorded by benchmark gates, not acceptance thresholds, unless a criterion says otherwise.
+User-facing wording follows [docs/experience.md](../docs/experience.md).
 
-All behavior here is intended behavior. Nothing is implemented yet. Latency and size figures are design targets, recorded by benchmark gates, not acceptance thresholds, unless a criterion states otherwise.
+### Coverage map
 
-**Coverage map**
-
-| Area                                   | Requirements | Milestones        |
-| :------------------------------------- | :----------- | :---------------- |
-| Orchestration and providers            | 1 to 3       | M0, M1            |
-| Storage and concurrency                | 4            | M0                |
-| Structural index and grounding         | 5 to 8       | M0                |
-| Hashline editing                       | 9 to 12      | M0                |
-| Index consistency                      | 13           | M0, M4            |
-| Configuration, onboarding, credentials | 14 to 18     | M0, M5            |
-| Interface                              | 19           | M0, M8            |
-| Token counting                         | 20           | M0                |
-| Reflex features                        | 21 to 26     | M1                |
-| Search                                 | 27 to 29     | M2                |
-| Compiled skills, slice A               | 30           | M2                |
-| Execution safety                       | 31 to 34     | M3                |
-| Context firewall, snapshots, sessions  | 35 to 37     | M4                |
-| Zero-trust and privacy                 | 38 to 40     | M5                |
-| Local models                           | 41           | M6                |
-| Rigor, greenfield, enforcement         | 42 to 53     | M7                |
-| Compiled skills, slices B and C        | 54, 55       | M7, after the MLP |
-| Quality of life                        | 56 to 60     | M8                |
-| Testing, benchmarks, packaging         | 61, 62       | all               |
+| Area | Requirements | Milestone |
+| :--- | :--- | :--- |
+| Runtime: daemon, MCP, store, library | 1–3, 18 | M0 |
+| Index and read tools | 4–11 | M0 |
+| Editing | 12–14 | M0 |
+| Configuration, onboarding, voice | 15–17 | M0 |
+| Testing and packaging | 19–20 | all |
+| Rules, pipeline, verification, undo, hooks, approvals | 21–26 | M1 |
+| Privacy and logbook | 27–29 | M2 |
+| Insight | 30–34 | M3 |
+| Fleet and watch | 35–36 | M4 |
+| Provenance, packs, stats, polish | 37–40 | M5 |
 
 ## Glossary
 
-- **Compass**: the agent harness this spec describes, shipped as one Rust binary.
-- **Developer**: the person running Compass on a repository.
-- **Agent**: the reasoning model acting through Compass's tools.
-- **Spinal_Loop**: the orchestration core that takes an objective, calls the Reasoning_Provider, dispatches tool calls through the Tool interface, feeds observations back, and repeats until the turn completes or a gate stops it.
-- **Tool**: the single interface through which every built-in function, skill, and user skill is dispatched.
-- **Spinal_Stream**: the local JSONL event stream the Spinal_Loop writes for each session.
-- **Reasoning_Provider**: the trait through which the Spinal_Loop reaches a reasoning model; each adapter normalizes one vendor's schema to one internal representation.
-- **Reference_Adapter**: the frontier-tier Anthropic adapter that Milestone 0 is built and tested against.
-- **Reflex_Provider**: the trait exposing `choose`, `check`, and `score`; local small model by default, cloud provider opt-in.
-- **Reflex_Output**: any result of `choose`, `check`, or `score`; always advisory.
-- **Writer_Task**: the single task that owns all SQLite writes for one repository.
-- **Read_Pool**: the pool of read-only SQLite connections.
-- **Repo_Lock**: the cross-process advisory lock in `.compass/` that grants the writer role for one repository.
-- **Repo_Store**: the per-repository SQLite file `.compass/state.db` holding the Structural_Store, Content_Hash_Ledger, vectors, and repo memory.
-- **Global_Store**: the user-level SQLite file `global.db` in the platform data directory holding authored global skills and core rules.
-- **Global_Writer_Lock**: the user-level advisory lock that a process must hold to write the Global_Store.
-- **Structural_Store**: the Symbols, Relationships, Imports, and History tables in the Repo_Store.
-- **Indexer**: the component that walks the tree, parses files with Tree-Sitter, and writes Structural_Store rows.
-- **Index_Tier**: the classification of a file as fully indexed, content-indexed, or tracked-but-opaque.
-- **Symbol_Body_Hash**: a per-symbol hash of the symbol's body, stored in the Symbols table.
-- **Folder**: the component that produces AST-folded views.
-- **Grounding_Service**: the component behind `query_symbols`.
-- **Grep_Engine**: the live pattern search built on the ripgrep crates.
-- **Content_Hash_Ledger**: the store of a file-level hash for every indexed file and the Served_Line_Hashes for lines returned to the Agent.
-- **Served_Line_Hash**: the full BLAKE3 hash of a line that a Tool returned to the Agent.
-- **Display_Prefix**: the short prefix of a Served_Line_Hash shown to the Agent.
-- **Edit_Packet**: a YAML request naming target lines by Display_Prefix and giving new content, for a replace, removal, or insertion.
-- **Change_Set**: a group of Edit_Packets and file operations applied all or nothing.
-- **Edit_Engine**: the component that validates and applies Change_Sets.
-- **Index_Validator**: the component that keeps the Structural_Store consistent with files on disk.
-- **Config_Loader**: the component that resolves layered configuration.
-- **Onboarding**: the `compass init` sequence.
-- **Credential_Store**: the OS keychain, or the announced encrypted-file fallback.
-- **TUI**: the terminal interface built on `ratatui` and `crossterm`.
-- **Reference_Tokenizer**: the pinned `cl100k_base` tokenizer from `tiktoken-rs`, used for every estimate and benchmark.
-- **Token_Ledger**: the per-call record of tokens and cost.
-- **Prefetcher**: the speculative tool pre-fetch component.
-- **Memory_Triage**: the reflex relevance filter for incoming context.
-- **Prune_Stub**: the one-line note left in context in place of pruned content.
-- **Circuit_Breaker**: the semantic circuit breaker.
-- **Sparklines**: the TUI panel of reflex confidence signals.
-- **Triage_Service**: the reflex System 1 triage before reasoning.
-- **Skill_Injector**: the component that loads only the skills a request needs into the Tool registry.
-- **Embedder**: the trait that turns text into vectors.
-- **Vector_Store**: the trait over vector storage; `sqlite-vec` by default.
-- **Search_Engine**: the trait over a search backend such as grep, FTS5, vector, or BM25.
-- **Search_Router**: the reflex router that picks Search_Engines.
-- **Fusion**: Reciprocal Rank Fusion over Search_Engine results.
-- **Memory_Store**: the Global_Store and Repo_Store as attached for one session.
-- **Skill_Source**: a human-authored TOML, YAML, or Markdown file defining a skill.
-- **Skill_Compiler**: the component behind `compass skill sync`.
-- **Compiled_Skill**: the typed row produced from a Skill_Source.
-- **Recall_Engine**: the component that retrieves Compiled_Skills and Memory_Triples for a turn.
-- **Check_Registry**: the compiled-in list of guardrail check ids and kinds.
-- **Sandbox_Provider**: the trait over sandbox backends.
-- **Sandbox_Manager**: the component that provisions, governs, and disposes sandboxes.
-- **Verification_Gate**: the compile gate and the project verification commands declared in `rigor.yaml`.
-- **Preflight**: the startup environment checks.
-- **Context_Firewall**: the reasoning-rot prevention subsystem.
-- **Handoff_File**: the structured `state_handoff.md`.
-- **Snapshot_Trio**: the paired SQLite state, sandbox delta, and file versions restored together.
-- **Snapshot_Manager**: the component that takes and restores Snapshot_Trios.
-- **Session_Manager**: the component behind `compass sessions` and `compass resume`.
-- **Authority_Firewall**: the source-to-sink trust model.
-- **Sink**: a sensitive action such as sandbox execution, `git push`, file deletion, or publishing.
-- **Redaction_Filter**: the egress secret and PII filter.
-- **Egress_Audit**: the record behind `compass privacy-report`.
-- **Web_Access**: the built-in web search and fetch tools.
-- **Local_Inference**: the generation-inference trait and its backends.
-- **Shadow_Router**: the cost and complexity router between local and cloud models.
-- **Rigor_Engine**: the component that evaluates Rigor Constraints, complexity, and dependency drift.
-- **Immune_System**: the detect, validate, reject pipeline for proposed changes.
-- **ADR_Index**: the Architecture Decision Records loaded as structured rows and vectors.
-- **LSP_Gate**: the diagnostics gate built on the LSP host.
-- **Commit_Logger**: the component that writes the Semantic Commit Log.
-- **Capability_Manager**: the component that issues and downgrades capability tokens.
-- **HITL_Gate**: the Human-in-the-Loop approval gate.
-- **VCS_Integration**: the git, GitHub, and GitLab component.
-- **Skill_Loader**: the component that loads user skills and hot-reloads them.
-- **Intent_Auditor**: the Pre-Commit Intent Audit.
-- **Consolidator**: the optional offline component behind `compass consolidate`.
-- **Budget_Guard**: the hard token and cost cap.
-- **Dedup_Cache**: the short-TTL result cache.
-- **Flight_Recorder**: the component behind `compass trace`.
-- **Hygiene**: the Metadata Hygiene retention and cleanup policy.
-- **Headless_Frontend**: the non-interactive frontend.
-- **Benchmark_Harness**: the `criterion` harness, fixture corpus, labeled evaluation sets, and task suite.
-- **Task_Suite**: the harness-on vs harness-off set of representative coding tasks with automatic pass/fail checks.
+Terms are defined in [docs/glossary.md](../docs/glossary.md).
+Components named in criteria:
+`Daemon`, `Session_Manager`, `MCP_Adapter`, `Store`, `Writer_Task`, `Read_Pool`, `Indexer`, `Index_Validator`, `Outliner`, `Grounding_Service`, `Ref_Graph`, `Grep_Engine`, `Ledger`, `Edit_Engine`, `Pipeline`, `Config_Loader`, `Onboarding`, `Doctor`, `Message_Catalogue`, `Library`, `Benchmark_Harness`, `Rules_Engine`, `Verifier`, `Journal`, `Hook_Adapter`, `Approval_Gate`, `Tokenizer`, `Privacy_Guard`, `Logbook`, `Codemod_Engine`, `Impact_Analyzer`, `Reviewer`, `Diagnostics_Mapper`, `Context_Builder`, `Fleet_Manager`, `Watch`, `Provenance`, `Pack_Manager`, `Stats`.
 
 ## Requirements
 
-### Requirement 1: Spinal loop and tool dispatch (M0)
+### Requirement 1: Daemon and sessions (M0)
 
-**User Story:** As a Developer, I want one orchestration loop that drives every model call and tool, so that every gate and feature plugs into the same place.
+**Capabilities:** F01
 
-#### Acceptance Criteria
-
-1. WHEN the Developer submits an objective, THE Spinal_Loop SHALL call the Reasoning_Provider, dispatch each returned tool call through the Tool interface, and return each observation to the Reasoning_Provider until the turn completes or a gate stops it.
-2. THE Spinal_Loop SHALL dispatch built-in tools, injected skills, and user skills through the same Tool interface.
-3. THE Spinal_Loop SHALL own turn state and session state.
-4. WHEN a Tool returns an error, THE Spinal_Loop SHALL return the error to the Reasoning_Provider as a typed observation and continue the turn.
-5. THE Spinal_Loop SHALL append every model call, tool call, observation, and gate decision to the Spinal_Stream.
-6. WHEN a trivial round-trip Tool is registered, THE Spinal_Loop SHALL dispatch it and feed its observation back through a full turn independently of any other capability.
-7. THE Spinal_Loop SHALL expose registration points that later subsystems use to reset context, cap spend, choose the model, and record the stream, without changing the loop itself.
-
-### Requirement 2: Reasoning provider and adapters (M0)
-
-**User Story:** As a Developer, I want to choose the reasoning model without changing Compass, so that the model stays a role and not a vendor.
+**User Story:** As a Developer, I want one Compass process per repository shared by every agent and tool, so that all of them see the same state.
 
 #### Acceptance Criteria
 
-1. THE Reasoning_Provider SHALL present one internal message and tool-call representation to the Spinal_Loop regardless of which adapter is active.
-2. THE Reasoning_Provider SHALL stream tokens over HTTP server-sent events using `reqwest` on the Tokio runtime.
-3. THE Compass binary SHALL ship the Reference_Adapter in Milestone 0.
-4. WHERE an OpenAI, Gemini, Ollama, or other adapter is added, THE Reasoning_Provider SHALL accept it as another trait implementation without changes to the Spinal_Loop.
-5. WHERE a tier sets `base_url`, THE Reasoning_Provider SHALL send requests to that endpoint through the selected adapter.
-6. IF a provider response cannot be parsed into the internal representation, THEN THE Reasoning_Provider SHALL return a typed error and SHALL NOT pass partial tool calls to the Spinal_Loop.
-7. IF a provider request fails or times out, THEN THE Reasoning_Provider SHALL return a typed error naming the provider and the failure.
+1. THE Daemon SHALL own all state for exactly one repository, guaranteed by a lock file in `.compass/`.
+2. WHEN a client starts and no Daemon is running for its repository, THE client SHALL start one and connect to it.
+3. WHEN a second Daemon starts for a repository whose lock is held by a live process, THE second Daemon SHALL exit and name the holding process.
+4. IF the process recorded in the lock is no longer running, THEN THE Daemon SHALL treat the lock as stale and take it.
+5. THE Daemon SHALL accept clients over a local IPC endpoint readable and writable only by the current user.
+6. THE Session_Manager SHALL create one session per client connection, with its own ledger and token vault, and an optional label shown in user-facing output.
+7. WHEN no client has been connected for the configured idle period (default 10 minutes), THE Daemon SHALL checkpoint the store and exit.
+8. WHEN a session ends, THE Session_Manager SHALL release its leases and discard its token vault.
 
-### Requirement 3: Reflex provider contract (M1)
+### Requirement 2: MCP server and result envelope (M0)
 
-**User Story:** As a Developer, I want fast local triage with an optional cloud accelerator, so that routine decisions stay on my machine.
+**Capabilities:** F02, F16
 
-#### Acceptance Criteria
-
-1. THE Reflex_Provider SHALL expose `choose` returning one label from given options, `check` returning pass or fail with a confidence, and `score` returning a bounded number.
-2. THE Reflex_Provider SHALL validate its inputs and outputs against schemas generated from Rust types.
-3. THE Compass binary SHALL use a local small model run in-process through Candle as the default Reflex_Provider.
-4. WHERE a cloud Reflex_Provider is configured, THE Reflex_Provider SHALL pass all outgoing text through the Redaction_Filter before it leaves the machine.
-5. WHILE the default local Reflex_Provider is active, THE Reflex_Provider SHALL make no network requests.
-6. THE Spinal_Loop SHALL treat every Reflex_Output as advisory and SHALL NOT let a Reflex_Output bypass a deterministic gate.
-7. WHERE a decision is a semantic judgment such as goal alignment or intent satisfaction, THE Spinal_Loop SHALL escalate a reflex first pass to the Reasoning_Provider before acting on it.
-8. IF the Reflex_Provider is unavailable or exceeds its time budget, THEN each caller SHALL use its documented fallback and record the fallback in the Spinal_Stream.
-
-### Requirement 4: Storage and concurrency (M0)
-
-**User Story:** As a Developer, I want the index and edits stored safely while many parts of Compass write at once, so that the store never corrupts or deadlocks.
+**User Story:** As a Developer, I want Compass to appear in my agent as a set of clear tools, so that the agent uses them without special prompting.
 
 #### Acceptance Criteria
 
-1. THE Compass binary SHALL keep all per-repository state in one SQLite file in WAL mode, accessed with `rusqlite`.
-2. THE Writer_Task SHALL perform every write to the Repo_Store, applying queued write requests in order.
-3. THE Read_Pool SHALL serve all reads through read-only connections that run concurrently with the Writer_Task.
-4. THE Compass binary SHALL run blocking SQLite calls off the async runtime.
-5. WHEN a Compass process starts against a repository, THE Compass binary SHALL take the Repo_Lock before taking the writer role.
-6. IF the Repo_Lock is held by a live process, THEN THE Compass binary SHALL attach read-only or decline the writer role and name the holding process.
-7. IF the process recorded in the Repo_Lock is no longer running, THEN THE Compass binary SHALL treat the lock as stale and reclaim it.
-8. THE Compass binary SHALL apply versioned schema migrations through the Writer_Task, each in one transaction.
-9. IF a migration fails, THEN THE Compass binary SHALL roll back the migration and leave the store at its previous version.
-10. IF a store has a schema version newer than the running binary supports, THEN THE Compass binary SHALL refuse to open it for writing and report both versions.
+1. THE MCP_Adapter SHALL serve the MCP protocol over stdio using the `rmcp` crate and forward each tool call to the Daemon.
+2. THE MCP_Adapter SHALL expose the tools `map`, `outline`, `read`, `find_symbol`, `refs`, `grep`, and `edit` in M0, adding `verify` and `undo` in M1, `apply_pattern`, `impact`, `review`, and `context` in M3, and `lease` and `release` in M4.
+3. THE MCP_Adapter SHALL publish server instructions telling the model to use Compass tools for tracked files, to use anchors exactly as served, and to read `hint` fields.
+4. THE MCP_Adapter SHALL return every tool result in one envelope with a status, the payload, any notices, and an optional hint.
+5. WHEN a tool call fails, THE MCP_Adapter SHALL return a typed error code, the cause, and a next action in the model register.
+6. THE MCP_Adapter SHALL publish a schema version, and SHALL change tool names, fields, or error codes only with a schema version change.
+7. THE MCP_Adapter SHALL NOT include themed wording, emoji, or decoration in any model-facing text.
 
-### Requirement 5: Repository mapping and index tiers (M0)
+### Requirement 3: Store and concurrency (M0)
 
-**User Story:** As a Developer, I want Compass to map my repository into a queryable structure, so that the Agent works from what the code actually contains.
+**Capabilities:** F01
 
-#### Acceptance Criteria
-
-1. WHEN the Indexer indexes a file in a language with a bundled or runtime-loaded grammar, THE Indexer SHALL write its Symbols, Relationships, and Imports rows and a Symbol_Body_Hash for each symbol.
-2. THE Indexer SHALL classify every non-ignored file as fully indexed, content-indexed, or tracked-but-opaque.
-3. WHEN a text file has no applicable grammar, THE Indexer SHALL record it as content-indexed with a file-level hash and no structural rows.
-4. WHEN a file is binary, generated, or above the configured size cap, THE Indexer SHALL record it as tracked-but-opaque by path only.
-5. THE Indexer SHALL respect `.gitignore` using the `ignore` crate.
-6. THE Indexer SHALL record recent git changes and break-prone hotspots in the History table.
-7. THE Compass binary SHALL statically link the curated core grammar set.
-8. WHERE the Developer configures a runtime grammar library, THE Indexer SHALL load it and SHALL warn that the language steps outside the single-binary guarantee.
-9. THE Indexer SHALL compute N-hop dependency and call-graph traversal with SQLite recursive CTEs over the Relationships table.
-
-### Requirement 6: AST folding (M0)
-
-**User Story:** As a Developer, I want the Agent to see signatures instead of full files, so that it surveys more code per context window.
+**User Story:** As a Developer, I want Compass's state stored safely while many clients use it at once, so that it never corrupts or deadlocks.
 
 #### Acceptance Criteria
 
-1. WHEN the Agent requests a folded view of a fully indexed file, THE Folder SHALL return signatures, imports, and types with implementation bodies replaced by placeholders.
-2. WHEN the Agent requests a symbol body, THE Folder SHALL return that body only.
-3. THE Folder SHALL include a Served_Line_Hash Display_Prefix with every returned line.
-4. WHEN a file is content-indexed, THE Folder SHALL return the requested line range instead of a folded view.
-5. WHERE the configured fold mode is folded-with-eager-unfold, THE Folder SHALL unfold a symbol's body as soon as the Agent references that symbol.
+1. THE Store SHALL keep all structured per-repository state in `.compass/state.db`, an SQLite database in WAL mode accessed with `rusqlite`.
+2. THE Writer_Task SHALL perform every write, applying requests in submission order.
+3. THE Read_Pool SHALL serve reads through read-only connections that run concurrently with the Writer_Task.
+4. THE Daemon SHALL run blocking SQLite calls off the async runtime.
+5. THE Store SHALL apply versioned migrations through the Writer_Task, each in one transaction.
+6. IF a migration fails, THEN THE Store SHALL roll it back and remain at the previous version.
+7. IF the store's schema version is newer than the running binary supports, THEN THE Daemon SHALL refuse to start and report both versions.
 
-### Requirement 7: Source-of-truth symbol grounding (M0)
+### Requirement 4: Charting and tiers (M0)
 
-**User Story:** As a Developer, I want invented symbol names caught, so that the Agent stops referencing code that does not exist.
+**Capabilities:** F03
 
-#### Acceptance Criteria
-
-1. WHEN the Agent calls `query_symbols` with a name that exists in the fully indexed tier, THE Grounding_Service SHALL return the symbol's location and signature.
-2. WHEN the Agent calls `query_symbols` with a name that does not exist in the fully indexed tier, THE Grounding_Service SHALL report that it is not in the structural index and SHALL suggest the closest existing names.
-3. WHERE a content-indexed file could contain the requested name, THE Grounding_Service SHALL point the Agent to grep instead of asserting that the symbol does not exist.
-4. THE Grounding_Service SHALL verify each file in a result against disk before returning it, as defined in Requirement 13.
-
-### Requirement 8: Grep pattern search (M0)
-
-**User Story:** As a Developer, I want fast literal and regex search, so that the Agent finds exact identifiers without reading files.
+**User Story:** As a Developer, I want every file in my repository accounted for, so that the agent knows what exists even when Compass can't parse it.
 
 #### Acceptance Criteria
 
-1. WHEN the Agent runs a grep query, THE Grep_Engine SHALL search live with `grep-searcher` and `grep-regex`, respecting `.gitignore`.
-2. THE Grep_Engine SHALL return each matching line with its Served_Line_Hash Display_Prefix.
-3. THE Grep_Engine SHALL search fully indexed and content-indexed files and SHALL skip tracked-but-opaque files.
-4. IF a regex fails to compile, THEN THE Grep_Engine SHALL return a typed error naming the pattern.
+1. THE Indexer SHALL walk the repository with the `ignore` crate, respecting `.gitignore`, `.ignore`, and the configured exclusions.
+2. THE Indexer SHALL classify every non-ignored file as exactly one of full (a bundled grammar applies), content (text without a grammar), or opaque (binary, generated, or above the size cap).
+3. THE Indexer SHALL record a file-level BLAKE3 hash for every full and content file, and only the path, size, and modification time for opaque files.
+4. THE Indexer SHALL commit each file's rows as one unit, so that an interrupted charting run leaves a valid partial index.
+5. WHEN charting resumes after an interruption, THE Indexer SHALL skip files whose stored hash matches disk.
+6. WHILE charting runs in an interactive terminal, THE Onboarding SHALL show files charted, symbols found, and elapsed time.
 
-### Requirement 9: Served-line Content-Hash Ledger (M0)
+### Requirement 5: Structural index (M0)
 
-**User Story:** As a Developer, I want edits checked against what the Agent actually saw, so that targeted reads and edits stay safe without hashing my whole repository.
+**Capabilities:** F04
 
-#### Acceptance Criteria
-
-1. THE Content_Hash_Ledger SHALL store a full BLAKE3 file-level hash for every fully indexed and content-indexed file.
-2. WHEN any Tool returns file lines to the Agent, THE Content_Hash_Ledger SHALL record the full BLAKE3 hash of each returned line as a Served_Line_Hash.
-3. THE Content_Hash_Ledger SHALL store Served_Line_Hashes packed per file.
-4. THE Content_Hash_Ledger SHALL resolve a Display_Prefix only among the Served_Line_Hashes recorded for that file.
-5. IF a Display_Prefix matches more than one Served_Line_Hash in the file, THEN THE Content_Hash_Ledger SHALL reject the reference as ambiguous.
-6. WHEN a file's file-level hash changes outside Compass, THE Content_Hash_Ledger SHALL drop that file's Served_Line_Hashes.
-7. WHEN no live session references a file's Served_Line_Hashes, THE Hygiene component SHALL evict them.
-8. THE Content_Hash_Ledger SHALL decide line identity only by full hash, never by Display_Prefix alone.
-
-### Requirement 10: Targeted edit packets and minimal patching (M0)
-
-**User Story:** As a Developer, I want the Agent to change only the lines it means to change, so that it never rewrites whole files.
+**User Story:** As a Developer, I want the agent to see my code as symbols and references, so that it stops guessing names.
 
 #### Acceptance Criteria
 
-1. THE Edit_Engine SHALL accept Edit_Packets that replace target lines, remove target lines, or insert lines before or after an anchor line.
-2. IF an Edit_Packet names a line that has no Served_Line_Hash, THEN THE Edit_Engine SHALL reject the packet.
-3. WHEN an Edit_Packet is applied, THE Edit_Engine SHALL return the Served_Line_Hashes of the new lines and record them in the Content_Hash_Ledger.
-4. IF an Edit_Packet would rewrite an entire existing file, THEN THE Edit_Engine SHALL reject it and require targeted edits.
-5. THE Edit_Engine SHALL apply line changes with the `similar` crate.
+1. WHEN the Indexer indexes a full-tier file, THE Indexer SHALL record each symbol's key, kind, name, signature, span, and body hash ([ADR-0003](../docs/decisions/0003-stable-symbol-keys.md)).
+2. THE Indexer SHALL record references with the source symbol, the target name, an optional resolved target symbol, and a resolution label of `exact`, `name_match`, or `unresolved`.
+3. THE Indexer SHALL record each file's imports.
+4. WHEN a file is re-indexed, THE Indexer SHALL keep the row of every symbol whose key still exists, update its span and body hash, delete rows for keys that no longer exist, and insert rows for new keys.
+5. WHEN a deleted and an inserted symbol in one re-index share a body hash, THE Indexer SHALL record a rename and keep the row.
+6. THE Compass binary SHALL statically link the curated grammar set named in ADR-0010.
+7. THE Indexer SHALL mark exported symbols, so that public API changes can be detected.
 
-### Requirement 11: Stale-context validation (M0)
+### Requirement 6: Freshness (M0)
 
-**User Story:** As a Developer, I want edits rejected when a file changed since the Agent read it, so that my own changes are never overwritten.
+**Capabilities:** F05
+
+**User Story:** As a Developer, I want every answer to match my files right now, even after branch switches or edits outside Compass.
 
 #### Acceptance Criteria
 
-1. WHEN the Edit_Engine applies an Edit_Packet, THE Edit_Engine SHALL first re-hash each target line, and the anchor line for an insertion, on disk.
-2. IF a re-hashed line does not equal its Served_Line_Hash, THEN THE Edit_Engine SHALL reject the edit without writing and return a typed stale-context error.
-3. WHEN a stale-context error occurs, THE Edit_Engine SHALL notify the Context_Firewall.
-4. THE Edit_Engine SHALL use detect-and-reject optimistic concurrency and SHALL NOT take file locks for edits.
+1. WHEN the Daemon starts, THE Index_Validator SHALL compare each indexed file's size and modification time with stored values, hash only files that differ, and re-index only files whose hash changed.
+2. WHEN the filesystem reports a change to a tracked file, THE Index_Validator SHALL re-validate that file.
+3. WHEN `.git/HEAD` or a ref it points at changes, THE Index_Validator SHALL re-validate the files git reports as changed between the old and new commits, falling back to a full stat scan when that list is unavailable.
+4. WHEN any tool is about to return a file's lines, outline, symbols, or references, THE Index_Validator SHALL check that file's size and modification time and re-index it first if they changed.
+5. WHILE a bulk re-validation is running, THE Index_Validator SHALL make a query touching a pending file wait for it, up to a configured timeout, after which the query fails with a typed error.
+6. WHERE a path is configured as having unreliable timestamps, THE Index_Validator SHALL compare file hashes instead.
+7. WHEN a file changes other than through Compass, THE Ledger SHALL drop every session's served lines for that file and THE MCP_Adapter SHALL include a notice naming the file in each affected session's next result.
 
-### Requirement 12: Change sets and file operations (M0)
+### Requirement 7: Map and outline (M0)
+
+**Capabilities:** F06
+
+**User Story:** As a Developer, I want the agent to survey the repository and files cheaply, so that it reads less and understands more.
+
+#### Acceptance Criteria
+
+1. WHEN the agent calls `map`, THE Grounding_Service SHALL return languages, file counts per tier, top-level modules or packages, and likely entry points, within a configured size limit.
+2. WHEN the agent calls `outline` for a full-tier file, THE Outliner SHALL return every signature, type, import, and top-level declaration line with its anchor and replace each body with a placeholder naming the symbol and its line count.
+3. WHEN the agent calls `outline` for a content-tier file, THE Outliner SHALL return the first lines up to a configured limit with anchors and a notice that no outline is available.
+4. THE Outliner SHALL include the file token in every outline.
+5. WHEN the agent calls `outline` for an opaque file, THE Outliner SHALL return its path, size, and the reason it is opaque.
+
+### Requirement 8: Read (M0)
+
+**Capabilities:** F07
+
+**User Story:** As a Developer, I want the agent to read exactly what it needs, so that it spends tokens on the code that matters.
+
+#### Acceptance Criteria
+
+1. WHEN the agent calls `read` with a path and line range, THE Grounding_Service SHALL return those lines with anchors and the file token.
+2. WHEN the agent calls `read` with a symbol, THE Grounding_Service SHALL return that symbol's full source span with anchors and the file token.
+3. WHEN a requested range exceeds the configured maximum, THE Grounding_Service SHALL return the maximum and a notice with a hint to continue.
+4. IF the requested path or symbol does not exist, THEN THE Grounding_Service SHALL return a typed error with the closest existing matches.
+
+### Requirement 9: Symbol grounding (M0)
+
+**Capabilities:** F08
+
+**User Story:** As a Developer, I want invented names caught, so that the agent stops referring to code that doesn't exist.
+
+#### Acceptance Criteria
+
+1. WHEN the agent calls `find_symbol` with a name present in the index, THE Grounding_Service SHALL return each match's key, kind, location, and signature.
+2. WHEN the name is not present, THE Grounding_Service SHALL report that it is not in the index and return up to five closest existing names, ranked exact, case-insensitive, then by edit distance.
+3. WHERE content-tier files exist that could contain the name, THE Grounding_Service SHALL include a hint to use `grep` instead of asserting the symbol does not exist.
+4. THE Grounding_Service SHALL return suggestions drawn only from existing symbols.
+
+### Requirement 10: References (M0)
+
+**Capabilities:** F09
+
+**User Story:** As a Developer, I want the agent to see who calls what, with honest precision, so that it understands the reach of a change.
+
+#### Acceptance Criteria
+
+1. WHEN the agent calls `refs` for a symbol with a direction (callers, callees, or both) and a depth, THE Ref_Graph SHALL return the reachable symbols up to that depth.
+2. THE Ref_Graph SHALL label each returned edge with its resolution.
+3. THE Ref_Graph SHALL compute traversal with SQLite recursive queries bounded by depth and a configured result limit.
+4. WHEN the result limit is reached, THE Ref_Graph SHALL say so and report how many results were omitted.
+
+### Requirement 11: Grep (M0)
+
+**Capabilities:** F10
+
+**User Story:** As a Developer, I want fast literal and regex search, so that the agent finds exact text without reading files.
+
+#### Acceptance Criteria
+
+1. WHEN the agent calls `grep`, THE Grep_Engine SHALL search live with `grep-searcher` and `grep-regex`, respecting ignore rules and an optional path glob.
+2. THE Grep_Engine SHALL return each matching line with its anchor and the file token.
+3. THE Grep_Engine SHALL search full and content files and skip opaque files.
+4. IF a pattern fails to compile, THEN THE Grep_Engine SHALL return a typed error naming the pattern and the reason.
+5. WHEN matches exceed the configured limit, THE Grep_Engine SHALL return the limit, the total count, and a hint to narrow the search.
+
+### Requirement 12: Anchors and ledger (M0)
+
+**Capabilities:** F11
+
+**User Story:** As a Developer, I want every edit checked against exactly what the agent saw, so that my work is never overwritten.
+
+#### Acceptance Criteria
+
+1. WHEN any tool returns file lines, THE Ledger SHALL record each line's number and full BLAKE3 hash for the session and THE tool SHALL show each line with an anchor `LINE:PREFIX` ([ADR-0002](../docs/decisions/0002-line-hash-anchors.md)).
+2. THE Ledger SHALL resolve an anchor only against lines served to that session, by line number and prefix together.
+3. IF an anchor names a line not served to the session, or its prefix does not match the served hash at that line, THEN THE Ledger SHALL reject it with a typed error.
+4. WHEN an edit is validated, THE Edit_Engine SHALL re-hash each target and anchor line on disk and compare it with the served full hash.
+5. IF a re-hashed line does not match, THEN THE Edit_Engine SHALL search within the configured window for exactly one line with the served hash, use it and report the relocation if found, and otherwise reject the edit as stale.
+6. WHEN Compass applies a change set, THE Ledger SHALL remap every session's served lines in each changed file using the applied diff, dropping entries for removed or replaced lines.
+7. THE Ledger SHALL decide line identity by line position and full hash together, never by prefix alone.
+
+### Requirement 13: Change sets (M0)
+
+**Capabilities:** F12
 
 **User Story:** As a Developer, I want multi-file changes applied all or nothing, so that a failed refactor never leaves my tree half-changed.
 
 #### Acceptance Criteria
 
-1. THE Edit_Engine SHALL apply every edit and file operation in a Change_Set through the Writer_Task under one enclosing SQLite transaction.
-2. IF any edit or operation in a Change_Set fails validation or writing, THEN THE Edit_Engine SHALL roll back the transaction and restore every file it already wrote in that Change_Set.
-3. WHEN a Change_Set commits, THE Edit_Engine SHALL update the affected Structural_Store rows, Symbol_Body_Hashes, and Content_Hash_Ledger entries in the same transaction.
-4. WHEN a Change_Set creates a file, THE Edit_Engine SHALL reject the creation if the path already exists.
-5. WHEN a Change_Set deletes a file, THE Edit_Engine SHALL validate the file against its file-level hash, treat the deletion as a Sink, and remove its rows, ledger entries, and vectors in the same transaction.
-6. WHEN a Change_Set moves a file, THE Edit_Engine SHALL record one rename operation, update paths on the existing rows without re-hashing unchanged content, and record the rename in the History table.
+1. THE Edit_Engine SHALL accept change sets containing line edits (replace, remove, insert before or after an anchor) and file operations (create, delete, move).
+2. THE Edit_Engine SHALL apply a change set through the Pipeline, so that either every edit and operation in it takes effect or none does.
+3. WHEN a change set creates a file, THE Edit_Engine SHALL reject it if the path exists.
+4. WHEN a change set deletes a file, THE Edit_Engine SHALL require the file token served for that file and reject the delete if the file's current hash differs.
+5. WHEN a change set moves a file, THE Edit_Engine SHALL keep the file's identity and served lines and re-index it at its new path.
+6. WHEN a change set is applied, THE Edit_Engine SHALL return anchors for every new or changed line and THE Ledger SHALL record them as served.
+7. THE Edit_Engine SHALL write each file through a temporary file and an atomic rename.
 
-### Requirement 13: Index consistency with external changes (M0, M4)
+### Requirement 14: Symbol-level edits (M0)
 
-**User Story:** As a Developer, I want the index to match my files even after branch switches or edits made outside Compass, so that grounding never answers from stale data.
+**Capabilities:** F13
 
-#### Acceptance Criteria
-
-1. WHEN Compass starts or resumes, THE Index_Validator SHALL compare each indexed file's size and modification time with stored values, hash only files that differ, and re-parse only files whose hash changed.
-2. WHEN `.git/HEAD` or a ref it points at changes, THE Index_Validator SHALL re-validate the files git reports as changed between the old and new commits.
-3. IF the git change set is unavailable, THEN THE Index_Validator SHALL fall back to the size and modification time scan.
-4. WHEN a query is about to return a file's structural rows, folded view, symbol body, or lines, THE Index_Validator SHALL check that file's size and modification time and re-index it inline if they changed.
-5. WHILE a bulk re-validation is running, THE Index_Validator SHALL make a query that touches a pending file wait for that file's re-index.
-6. WHERE a path is configured as having unreliable timestamps, THE Index_Validator SHALL compare file-level hashes instead of size and modification time.
-7. WHEN the Developer edits a file during a session, THE Index_Validator SHALL detect the change with the `notify` crate, re-index the file through the Writer_Task, and notify the Context_Firewall (M4).
-
-### Requirement 14: Structured config formats and schema generation (M0, M2)
-
-**User Story:** As a Developer, I want configuration and state in typed formats, so that Compass parses them safely and fast.
+**User Story:** As a Developer, I want the agent to replace or add whole functions by name, so that common edits take one step.
 
 #### Acceptance Criteria
 
-1. THE Config_Loader SHALL read rules from YAML (`rigor.yaml`, `adr.yaml`), tool capabilities from TOML (`Compass.toml`), and internal state and history from JSON and JSONL.
-2. THE Config_Loader SHALL deserialize every format into typed Rust structs with `serde`.
-3. THE Config_Loader SHALL parse developer-authored YAML with `serde_yaml_ng`.
-4. WHERE YAML comes from an imported theme, shared config, or a user skill, THE Config_Loader SHALL parse it with `serde-yaml-bw` and its resource limits.
-5. THE Compass binary SHALL generate JSON schemas from Rust types with `schemars` and validate input against them (M2).
-6. IF a config file fails to parse or validate, THEN THE Config_Loader SHALL report the file, the field, and the reason, and SHALL NOT start with a partially applied config.
-7. THE Compass binary SHALL use Markdown only for the generated `COMPASS.md`, the Handoff_File, the Semantic Commit Log, and Markdown Skill_Sources with YAML front matter.
+1. THE Edit_Engine SHALL accept `replace_symbol`, `insert_before_symbol`, and `insert_after_symbol` operations naming a symbol key.
+2. WHEN a symbol operation is validated, THE Edit_Engine SHALL require that the symbol's body hash equals the body hash at the time it was last served to the session.
+3. THE Edit_Engine SHALL apply symbol operations as ordinary line edits inside the change set, through the same Pipeline.
 
-### Requirement 15: First-run onboarding and initial index build (M0)
+### Requirement 15: Configuration (M0)
 
-**User Story:** As a Developer, I want `compass init` to set up a repository in one bounded step, so that I know what works before the Agent starts.
+**Capabilities:** F14
+
+**User Story:** As a Developer, I want one predictable configuration system, so that I always know which setting applies.
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `compass init` or runs Compass in a repository with no `.compass/` directory, THE Onboarding SHALL run Preflight first and report which capabilities are present and which are degraded.
-2. WHEN Onboarding runs, THE Onboarding SHALL create `.compass/` and add it to `.gitignore`.
-3. WHEN Onboarding runs, THE Onboarding SHALL write a minimal, commented project config containing only overrides.
-4. WHEN Onboarding runs and the Global_Store does not exist, THE Onboarding SHALL create it with the current schema while holding the Global_Writer_Lock.
-5. WHEN Onboarding runs, THE Indexer SHALL build the initial index and record a file-level hash for every indexed file through the Writer_Task.
-6. THE Indexer SHALL commit each file's rows and hashes as one unit, so that an interrupted build leaves a valid partial index.
-7. WHEN Onboarding is re-run after an interruption, THE Indexer SHALL continue from the files not yet committed.
-8. WHILE the initial build runs, THE TUI SHALL show files parsed, symbols found, and elapsed time, and THE Headless_Frontend SHALL emit the same progress as structured events.
+1. THE Config_Loader SHALL read only TOML, in the layers built-in defaults, user config, `compass.toml`, `.compass/local.toml`, and `COMPASS_*` environment variables, lowest to highest ([ADR-0014](../docs/decisions/0014-toml-only-config.md)).
+2. THE Config_Loader SHALL apply precedence per key.
+3. WHEN the Developer runs `compass config explain <key>`, THE Config_Loader SHALL report the value and the layer and file that supplied it.
+4. IF any configuration file fails to parse or validate against its schema, THEN THE Config_Loader SHALL report the file, the key, and the reason, and SHALL NOT apply any part of the configuration.
+5. WHEN configuration files change while the Daemon runs, THE Daemon SHALL reload them and apply the result only if it is valid.
 
-### Requirement 16: Layered configuration (M0)
+### Requirement 16: Onboarding and health (M0)
 
-**User Story:** As a Developer, I want one predictable order for where a setting comes from, so that I can tell which value applies.
+**Capabilities:** F15
 
-#### Acceptance Criteria
-
-1. THE Config_Loader SHALL resolve every setting in the order built-in defaults, then user-global config in the platform config directory, then project config, then environment variables.
-2. THE Config_Loader SHALL apply precedence per key, so that a higher layer overrides only the keys it sets.
-3. WHEN the Developer asks where a setting came from, THE Config_Loader SHALL report the layer and file that supplied it.
-
-### Requirement 17: Provider, model, and credential configuration (M0)
-
-**User Story:** As a Developer, I want to pick models by tier in config and keep keys out of files, so that switching models is a config edit and no secret is committed.
+**User Story:** As a Developer, I want setup to end with something working and problems explained with fixes, so that I'm never stuck.
 
 #### Acceptance Criteria
 
-1. THE Config_Loader SHALL read `[reasoning]`, `[reflex]`, and `[embedder]` blocks, each naming an adapter, a model id, optional generation settings, and an optional `base_url`.
-2. WHERE a tier is not configured, THE Config_Loader SHALL select that tier's local default.
-3. THE Config_Loader SHALL accept credentials only as references to an environment variable or a Credential_Store entry name.
-4. IF a config file contains a literal secret value for a credential field, THEN THE Config_Loader SHALL refuse to load it and name the field.
-5. WHEN the Developer runs `compass auth`, THE Credential_Store SHALL store the secret in the OS keychain.
-6. WHERE a tier points at a self-hosted `base_url`, THE Spinal_Loop SHALL apply the Redaction_Filter and Egress_Audit to that tier.
+1. WHEN the Developer runs `compass init`, THE Onboarding SHALL create `.compass/`, add it to `.gitignore`, write a commented `compass.toml` containing only settings the project needs and one example rule, chart the repository, and finish with a bearings card.
+2. WHEN `compass init` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
+3. WHEN the Developer runs `compass bearings`, THE Daemon SHALL report index freshness, connected sessions, host hook status, loaded rules, the last waypoint, and items needing attention.
+4. WHEN the Developer runs `compass doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, hooks, and git, and report each problem with its cause and an exact fix.
+5. WHEN the Developer runs `compass doctor --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
 
-### Requirement 18: Key storage per platform (M0, M5)
+### Requirement 17: Voice and output (M0)
 
-**User Story:** As a Developer, I want API keys in my OS keychain with an honest fallback, so that keys are never plaintext on disk.
+**Capabilities:** F16
 
-#### Acceptance Criteria
-
-1. THE Credential_Store SHALL use the macOS Keychain, the Windows Credential Manager, or a Secret Service provider on Linux through the `keyring` crate.
-2. IF no OS credential store is reachable, THEN THE Credential_Store SHALL use an encrypted file store and announce the lower-assurance mode once per session.
-3. WHERE a credential reference names an environment variable, THE Credential_Store SHALL read the secret from that variable.
-4. THE Credential_Store SHALL NOT write a secret in plaintext to disk.
-5. THE Compass binary SHALL rely on host disk encryption for `.compass/` at rest and SHALL document that application-level encryption of the Repo_Store is not provided (M5).
-
-### Requirement 19: Themeable TUI (M0, M8)
-
-**User Story:** As a Developer, I want a live dashboard instead of scrolling logs, so that I can follow and steer the Agent.
+**User Story:** As a Developer, I want Compass to be pleasant to read and easy to script, so that it's both enjoyable and practical.
 
 #### Acceptance Criteria
 
-1. THE TUI SHALL render with `ratatui` over a `crossterm` backend.
-2. THE TUI SHALL receive input events, render ticks, and domain events over one Tokio channel and redraw at a capped frame rate.
-3. THE TUI SHALL own all display state, and domain components SHALL change it only by sending events.
-4. WHILE a slow provider call is running, THE TUI SHALL keep responding to input.
-5. THE TUI SHALL load colors from `theme.toml` or a `[theme]` block in `Compass.toml`.
-6. WHERE `NO_COLOR` is set, THE TUI SHALL render without color.
-7. THE TUI SHALL detect truecolor, 256-color, and monochrome terminals and render within the detected capability.
-8. THE TUI SHALL ship a built-in theme set and import custom theme files (M8).
+1. THE Message_Catalogue SHALL hold every developer-facing message, each with a code, its facts, and renderings for the `crew`, `plain`, and `quiet` voices ([ADR-0013](../docs/decisions/0013-voice-and-personality.md)).
+2. THE Message_Catalogue SHALL render the same facts in every voice.
+3. EVERY error message SHALL state what happened, why, and what to do next.
+4. WHERE `NO_COLOR` is set or output is not a terminal, THE CLI SHALL emit no color, animation, or box drawing.
+5. WHERE `COMPASS_REDUCED_MOTION` is set, THE CLI SHALL show no animation.
+6. WHERE screen-reader mode is set, THE CLI SHALL use the `plain` voice, words instead of glyphs, and no animation.
+7. THE CLI SHALL accept `--json` on every command and emit output matching a published schema.
+8. THE CLI SHALL show a progress animation only after 300ms of waiting.
 
-### Requirement 20: Token counting (M0)
+### Requirement 18: Library API (M0)
 
-**User Story:** As a Developer, I want exact spend and consistent estimates, so that caps, reports, and benchmarks can be trusted.
+**Capabilities:** F01, F02
 
-#### Acceptance Criteria
-
-1. WHEN a provider response reports token usage, THE Token_Ledger SHALL record that usage as the authoritative figure for the call.
-2. IF a response reports no usage, THEN THE Token_Ledger SHALL record a Reference_Tokenizer estimate and flag it as an estimate.
-3. THE Compass binary SHALL compute every pre-call estimate and every benchmark token count with the Reference_Tokenizer at a pinned version.
-4. THE Compass binary SHALL label every estimated figure as an estimate in the TUI, `compass cost`, and headless output.
-5. THE Compass binary SHALL NOT call a remote token-counting endpoint to produce an estimate.
-
-### Requirement 21: Speculative tool pre-fetching (M1)
-
-**User Story:** As a Developer, I want likely tool results staged while the model is still thinking, so that tool calls return sooner.
+**User Story:** As a Rust developer building my own agent, I want the same guarantees as a library, so that I don't need MCP.
 
 #### Acceptance Criteria
 
-1. WHILE the Reasoning_Provider streams a response, THE Prefetcher SHALL read the first 50 to 100 tokens and predict the likely tool call with `ReflexProvider::choose`.
-2. WHEN a prediction's confidence exceeds the configured threshold and its pre-warm is classified as low-cost, THE Prefetcher SHALL stage the pre-warm.
-3. THE Prefetcher SHALL limit in-flight speculations to the configured maximum.
-4. WHEN the actual tool call differs from the prediction, THE Prefetcher SHALL discard the staged work without side effects.
-5. THE Prefetcher SHALL NOT pre-warm a Sink.
-6. THE Prefetcher SHALL record each prediction's hit or miss in the Spinal_Stream.
+1. THE Library SHALL expose every tool operation as a typed async Rust API.
+2. THE Library SHALL offer client mode, which connects to the Daemon, and embedded mode, which runs the engine in-process and takes the repository lock.
+3. IF embedded mode starts while a Daemon holds the lock, THEN THE Library SHALL fail with a typed error suggesting client mode.
+4. THE Library SHALL return the same results in both modes.
 
-### Requirement 22: Memory triage with visible pruning (M1)
+### Requirement 19: Benchmark and testing (all milestones)
 
-**User Story:** As a Developer, I want boilerplate stripped from context without silently losing facts, so that the Agent stays focused and can recover anything pruned.
+**Capabilities:** F17
 
-#### Acceptance Criteria
-
-1. WHEN a Tool returns output above the configured size, THE Memory_Triage SHALL score each chunk with `ReflexProvider::score` before it enters context.
-2. WHERE a chunk's relevance score is uncertain, THE Memory_Triage SHALL keep the chunk.
-3. WHEN the Memory_Triage prunes a chunk, THE Memory_Triage SHALL move it to a per-turn side store and place a Prune_Stub naming it in context.
-4. THE Spinal_Loop SHALL expose a `show_pruned` Tool that returns pruned chunks in full.
-5. WHEN the Agent retrieves pruned content, THE Spinal_Loop SHALL record a misprune event in the Spinal_Stream.
-6. IF the Reflex_Provider is unavailable, THEN THE Memory_Triage SHALL pass all chunks through unpruned.
-7. WHEN the context is reset by the Context_Firewall, THE Memory_Triage SHALL discard the side store.
-
-### Requirement 23: Semantic circuit breaker (M1)
-
-**User Story:** As a Developer, I want runaway loops stopped early without false alarms, so that I do not pay for an agent going in circles.
+**User Story:** As a maintainer, I want every guarantee tested and every claim measured, so that Compass earns trust with evidence.
 
 #### Acceptance Criteria
 
-1. WHEN every configured interval of 3 to 5 turns elapses, THE Circuit_Breaker SHALL score goal alignment with `ReflexProvider::score`.
-2. WHEN the alignment trend is downward or flat across the configured window, THE Circuit_Breaker SHALL ask the Reasoning_Provider to confirm the session is stuck.
-3. WHEN the Reasoning_Provider confirms, THE Circuit_Breaker SHALL halt the turn and request a check-in from the Developer.
-4. THE Circuit_Breaker SHALL NOT halt a turn on a Reflex_Output alone.
+1. THE Benchmark_Harness SHALL implement every correctness property in the design with `proptest`, at least 256 cases each.
+2. THE Benchmark_Harness SHALL include a versioned multi-language fixture corpus.
+3. THE Benchmark_Harness SHALL include a task suite of representative coding tasks with automatic checks, run through a host with and without Compass, recording task completion, edit failure rate, input, output, and cached tokens, and wall time.
+4. WHEN a milestone reaches its exit, THE Benchmark_Harness SHALL run that milestone's gate and record results against the targets in the roadmap.
+5. THE Benchmark_Harness SHALL run unit and property tests on every supported platform in continuous integration.
+6. THE Benchmark_Harness SHALL include integration tests against real git repositories and, where available, real hosts.
 
-### Requirement 24: Intent sparklines (M1)
+### Requirement 20: Packaging (all milestones)
 
-**User Story:** As a Developer, I want to see the reflex model's confidence signals live, so that I can step in early.
+**Capabilities:** F15, F36
 
-#### Acceptance Criteria
-
-1. THE Sparklines SHALL display goal alignment, rigor, and hallucination-risk signals in the TUI as the Agent works.
-2. WHEN a new reflex score is produced, THE Sparklines SHALL update within one render tick.
-3. WHILE no Reflex_Provider is available, THE Sparklines SHALL show the signals as unavailable.
-
-### Requirement 25: Reflex triage before reasoning (M1)
-
-**User Story:** As a Developer, I want cheap intent routing and a safety gate before the model thinks, so that obvious work is routed fast and dangerous requests are stopped.
+**User Story:** As a Developer in any language, I want one binary with nothing else to install, so that setup takes a minute.
 
 #### Acceptance Criteria
 
-1. WHEN the Developer submits an objective, THE Triage_Service SHALL classify intent and predict relevant files with `ReflexProvider::choose`.
-2. WHEN a search is needed, THE Triage_Service SHALL choose between symbol lookup and text search.
-3. WHEN a command matches the high-risk gate, THE Triage_Service SHALL block it before it reaches the Reasoning_Provider and tell the Developer why.
-4. IF the Reflex_Provider is unavailable, THEN THE Triage_Service SHALL pass the objective to the Reasoning_Provider without predictions.
+1. THE Compass binary SHALL provide the daemon, MCP adapter, hook adapters, CLI, and watch view as subcommands of one executable.
+2. THE Compass binary SHALL run with no runtime dependency beyond the operating system, reading git data directly with `gitoxide`; only `compass pack add` from a git URL uses the system `git` command.
+3. THE Compass binary SHALL require a C toolchain only at build time.
+4. THE Compass binary SHALL NOT contain a model client, inference code, or network client ([ADR-0011](../docs/decisions/0011-no-model-calls.md)).
+5. THE Compass binary SHALL build for macOS and Linux from M0 and for Windows from M5.
+6. THE Compass binary SHALL NOT link TrueNorth MCP ([ADR-0015](../docs/decisions/0015-truenorth-separation.md)).
 
-### Requirement 26: Trait-based skill injection (M1)
+### Requirement 21: Rules engine (M1)
 
-**User Story:** As a Developer, I want only the tools a request needs exposed to the model, so that it has fewer ways to go wrong.
+**Capabilities:** F18
 
-#### Acceptance Criteria
-
-1. THE Skill_Injector SHALL register every skill's tools through the Tool interface.
-2. WHEN the Triage_Service classifies a request, THE Skill_Injector SHALL load the skills relevant to that class and leave the others unloaded.
-3. THE Skill_Injector SHALL always keep the core tools loaded.
-4. WHERE Compiled_Skills exist, THE Skill_Injector SHALL use them as its source of skills (M2).
-5. IF triage is unavailable, THEN THE Skill_Injector SHALL load the configured default skill set.
-
-### Requirement 27: Vector search and embedding (M2)
-
-**User Story:** As a Developer, I want concept search that stays on my machine, so that the Agent can find code by meaning.
+**User Story:** As a Developer, I want project rules enforced in code, so that no prompt can talk its way around them.
 
 #### Acceptance Criteria
 
-1. THE Embedder SHALL default to a small open-weight code model run locally through Candle.
-2. WHERE a cloud Embedder is configured, THE Embedder SHALL pass text through the Redaction_Filter before sending it.
-3. THE Vector_Store SHALL default to `sqlite-vec` inside the Repo_Store.
-4. WHEN a file's file-level hash changes, THE Indexer SHALL recompute that file's embeddings lazily.
-5. THE Compass binary SHALL record the Embedder model id with stored vectors, and WHEN the model id changes THE Indexer SHALL re-embed instead of mixing vectors from different models.
-6. THE Embedder trait SHALL be separate from the Local_Inference trait.
+1. THE Rules_Engine SHALL load rules from `compass.toml` and any extended policy packs.
+2. THE Rules_Engine SHALL support path rules (deny, require approval, or allow edits to matching paths), pattern rules (structural code patterns forbidden or flagged in matching paths), dependency rules (new entries in recognized manifests denied, flagged, or requiring approval), rewrite limits (a maximum fraction and count of a file's lines changed in one change set), and command rules (shell command patterns for hooks).
+3. THE Rules_Engine SHALL evaluate rules on the proposed post-change content without calling a model.
+4. EACH rule SHALL have a severity of `block`, `approve`, or `warn`.
+5. WHEN a `block` rule matches, THE Pipeline SHALL reject the change set before the commit point and return each violation with the rule id, path, anchor, and message.
+6. WHEN a `warn` rule matches, THE Pipeline SHALL apply the change set and include the warning in the result.
+7. WHEN the Developer runs `compass rules check [paths]`, THE Rules_Engine SHALL evaluate rules against the current files and report violations without changing anything.
 
-### Requirement 28: Search routing, fusion, and engine seams (M2)
+### Requirement 22: Gate pipeline (M0, M1)
 
-**User Story:** As a Developer, I want grep and vector results merged and routed sensibly, so that searches are relevant whether or not the reflex model helps.
+**Capabilities:** F12, F18
 
-#### Acceptance Criteria
-
-1. THE Compass binary SHALL reach every search backend through the Search_Engine trait and every vector backend through the Vector_Store trait.
-2. WHEN the Search_Router is available, THE Search_Router SHALL route identifier lookups to grep and conceptual questions to vector search.
-3. WHILE the Search_Router is absent or disabled, THE Compass binary SHALL run every available Search_Engine and merge their results with Fusion.
-4. THE Fusion SHALL merge result lists with Reciprocal Rank Fusion and rank items found by several engines higher.
-5. WHERE BM25 through Tantivy is enabled at scale-up, THE Compass binary SHALL add it as another Search_Engine without changes to the router or Fusion.
-6. WHERE LanceDB is enabled at scale-up, THE Compass binary SHALL use it as another Vector_Store without changes to callers.
-
-### Requirement 29: Lean search strategy (M2)
-
-**User Story:** As a Developer, I want search that adds no services or background jobs, so that Compass stays one binary.
+**User Story:** As a Developer, I want every change to pass the same checks in the same order, so that safety never depends on which tool the agent used.
 
 #### Acceptance Criteria
 
-1. THE Grep_Engine SHALL search live without a persistent keyword index at single-repository scale.
-2. THE Indexer SHALL compute embeddings only for files whose hash changed since their last embedding.
-3. THE Compass binary SHALL keep the structural index and vectors in the Repo_Store.
+1. THE Pipeline SHALL process every change set in the order resolve, stale check, lease check, privacy check, rules, approval, apply, verify, annotate ([ADR-0006](../docs/decisions/0006-gate-pipeline.md)), with each step active from its milestone.
+2. THE Pipeline SHALL NOT modify the working tree before the apply step.
+3. IF any step before apply fails, THEN THE Pipeline SHALL return a typed error and leave files, index, and ledgers unchanged.
+4. THE Pipeline SHALL perform the apply step as one Writer_Task transaction covering files, index, ledger remapping, journal, and logbook.
+5. IF writing any file fails during apply, THEN THE Pipeline SHALL restore every file it already wrote in that change set and roll back the transaction.
+6. THE Pipeline SHALL be the only path by which Compass changes a file.
 
-### Requirement 30: Compiled skills and recall, slice A (M2)
+### Requirement 23: Verification commands (M1)
 
-**User Story:** As a Developer, I want skills compiled into typed rows and recalled per request, so that the Agent gets only the skills and tools a task needs.
+**Capabilities:** F19
 
-#### Acceptance Criteria
-
-1. WHEN the Developer runs `compass skill sync`, THE Skill_Compiler SHALL parse every Skill_Source in the repo skills directory (`compass/skills/` by default) and the user skills directory (in the platform config directory) and write one Compiled_Skill per valid source.
-2. THE Skill_Compiler SHALL assign Repo scope to sources in the repo skills directory and Global scope to sources in the user skills directory, and SHALL reject a source whose declared scope differs.
-3. THE Skill_Compiler SHALL NOT read Skill_Sources from `.compass/`.
-4. IF a Skill_Source fails schema validation or names an unknown tool or check id, THEN THE Skill_Compiler SHALL reject that source, report the path and field, and leave the existing row unchanged.
-5. IF a Skill_Source binds a check whose kind in the Check_Registry is not deterministic, THEN THE Skill_Compiler SHALL reject it.
-6. WHERE a Skill_Source is Markdown, THE Skill_Compiler SHALL read typed fields from its YAML front matter, compile the body into one directive step, and reject the file if it has no front matter.
-7. IF a Global-scope Skill_Source declares linked symbols, THEN THE Skill_Compiler SHALL reject it.
-8. WHEN a Global-scope Skill_Source names a path inside the repository sync runs in, THE Skill_Compiler SHALL warn and name the path.
-9. WHEN `compass skill sync` runs twice on unchanged sources, THE Skill_Compiler SHALL produce identical rows and report no changes.
-10. WHEN a Skill_Source is removed, THE Skill_Compiler SHALL mark its row retired instead of deleting it.
-11. THE Skill_Compiler SHALL apply Global-scope and Repo-scope changes as two separate transactions, Global-scope first, while holding the Global_Writer_Lock for the Global-scope transaction.
-12. IF one scope's transaction fails or the Global_Writer_Lock is held, THEN THE Skill_Compiler SHALL leave that store unchanged, still apply the other scope, report the unapplied scope, and exit non-zero.
-13. WHILE a session is running, THE Memory_Store SHALL attach the Global_Store read-only, and THE Spinal_Loop SHALL NOT write to it.
-14. WHEN the Spinal_Loop prepares a model call, THE Recall_Engine SHALL embed the objective locally, query FTS5 and `sqlite-vec` through the Search_Engine and Vector_Store traits, fuse the results, and return the top K candidates.
-15. IF the Embedder is unavailable, THEN THE Recall_Engine SHALL return keyword-only results and flag them.
-16. THE Recall_Engine SHALL record embedding, store query, and total recall latency as separate figures.
-17. THE Check_Registry SHALL list every built-in check id with its declared kind without requiring any check implementation.
-
-### Requirement 31: Ephemeral sandboxed execution (M3)
-
-**User Story:** As a Developer, I want generated code to run off my host in a disposable sandbox, so that a bad command cannot damage my machine.
+**User Story:** As a Developer, I want my project's own build, lint, and test commands run after the agent's changes, so that broken changes come straight back to it.
 
 #### Acceptance Criteria
 
-1. WHEN a Tool runs code or a shell command, THE Sandbox_Manager SHALL run it inside a sandbox created through the Sandbox_Provider.
-2. THE Sandbox_Manager SHALL attach the workspace through a copy-on-write overlay.
-3. WHEN an execution ends, THE Sandbox_Manager SHALL destroy, revert, or freeze the sandbox according to the call's policy.
-4. THE Compass binary SHALL ship a versioned base-image definition and build or pull the image once, on first use.
-5. WHEN the Compass version changes the base-image definition, THE Sandbox_Manager SHALL rebuild the image.
-6. THE Compass binary SHALL use Docker through `bollard` as the default Sandbox_Provider.
-7. WHERE the Developer selects microsandbox or a user-owned E2B or Modal account, THE Sandbox_Manager SHALL use that backend through the same Sandbox_Provider trait.
-8. WHERE a cloud sandbox backend is selected, THE Sandbox_Manager SHALL apply the Redaction_Filter, Egress_Audit, and air-gap rules to everything it sends.
-9. IF no container engine is available, THEN THE Sandbox_Manager SHALL refuse code execution with a message naming the missing engine, while all read and edit Tools keep working.
+1. THE Verifier SHALL run the verification commands declared in `compass.toml`, each with a name, command, mode (`blocking` or `advisory`), scope (`change` or `commit`), and timeout.
+2. WHEN a change set is applied, THE Verifier SHALL run change-scoped commands and attach their results to the edit result.
+3. WHEN a blocking command fails, THE Verifier SHALL return the failure output, trimmed to a configured size, and by default keep the change.
+4. WHERE `on_blocking_failure = "undo"` is configured, THE Verifier SHALL undo the change set when a blocking command fails and report both.
+5. WHEN the agent calls `verify`, THE Verifier SHALL run the requested scope and return the results.
+6. WHEN a command exceeds its timeout, THE Verifier SHALL terminate its process group and report a timeout.
+7. WHERE a commit-scoped command is declared and the provenance hook is installed (M5), THE Verifier SHALL run it before the commit completes.
+8. THE Verifier SHALL run commands in the repository root with the Developer's environment, and THE documentation SHALL state that they run with the Developer's privileges.
 
-### Requirement 32: Resource governance and parallel sandboxes (M3)
+### Requirement 24: Undo waypoints (M1)
 
-**User Story:** As a Developer, I want sandboxes capped and isolated, so that runaway or hostile code cannot exhaust or escape them.
+**Capabilities:** F20
 
-#### Acceptance Criteria
-
-1. THE Sandbox_Manager SHALL enforce CPU, memory, wall-clock, and storage limits on every sandbox.
-2. THE Sandbox_Manager SHALL block sandbox access to local subnets and cloud metadata endpoints.
-3. WHEN a sandbox exceeds its wall-clock limit, THE Sandbox_Manager SHALL terminate it and return a typed timeout error.
-4. THE Sandbox_Manager SHALL run independent executions in parallel sandboxes that share the base image through copy-on-write.
-5. THE Sandbox_Manager SHALL stream each sandbox's output to the Spinal_Loop without blocking the event loop.
-
-### Requirement 33: Compile-gated edit loop and project verification commands (M3)
-
-**User Story:** As a Developer, I want every change compiled and checked by my project's own tools before I see it, so that broken changes come back to the Agent first.
+**User Story:** As a Developer, I want to undo the agent's last change in one step, without losing anything I changed by hand.
 
 #### Acceptance Criteria
 
-1. WHEN a Change_Set commits, THE Verification_Gate SHALL run the project's compile check inside a sandbox.
-2. THE Verification_Gate SHALL run each project verification command declared in `rigor.yaml` inside a sandbox.
-3. WHEN a blocking command fails, THE Verification_Gate SHALL return the failure to the Agent with search results that locate the code named in the error log, before the change is surfaced to the Developer.
-4. WHEN an advisory command fails, THE Verification_Gate SHALL report the failure without holding the change.
-5. WHERE a command is scoped to commit time, THE Verification_Gate SHALL run it only before a commit.
-6. IF a declared command's tool is not installed, THEN THE Verification_Gate SHALL skip it with a warning and raise a HITL_Gate prompt to accept the skip, install the tool, or name a binary.
+1. WHEN a change set is applied, THE Journal SHALL record a waypoint with the original contents or absence of every touched path and the resulting file hashes ([ADR-0009](../docs/decisions/0009-undo-journal.md)).
+2. WHEN `undo` is called by the agent or `compass undo` by the Developer, THE Journal SHALL restore the most recent waypoint, or the one named, and re-index the touched files.
+3. IF a file in the waypoint has changed since the change set was applied, THEN THE Journal SHALL ask the Developer to keep their version, undo anyway, or cancel, and SHALL NOT overwrite the file without that decision.
+4. WHEN an undo is requested without a Developer present, THE Journal SHALL apply the unattended policy and cancel on conflict.
+5. THE Journal SHALL keep waypoints within the configured window (default 50 waypoints or 7 days) and report when a requested waypoint has expired.
+6. THE Journal SHALL record each undo as its own waypoint, so that an undo can be undone.
 
-### Requirement 34: Graceful interruption and pre-flight checks (M3)
+### Requirement 25: Host hooks and host setup (M1)
 
-**User Story:** As a Developer, I want Ctrl+C to leave everything consistent and missing tools reported up front, so that I never find a broken state or a mid-task failure.
+**Capabilities:** F21
 
-#### Acceptance Criteria
-
-1. WHEN the Developer presses Ctrl+C, THE Compass binary SHALL terminate running sandboxes, checkpoint the SQLite WAL, and save a partial-work snapshot before exiting.
-2. WHEN Compass starts, THE Preflight SHALL detect the container engine and its backend, the C toolchain when runtime grammars are configured, language servers, the OS credential store, and the tools named by project verification commands.
-3. THE Preflight SHALL report each missing or degraded item with its effect on available capabilities.
-4. THE Preflight SHALL finish before the Agent's first turn.
-
-### Requirement 35: Context firewall (M4)
-
-**User Story:** As a Developer, I want the Agent's context reset between separable missions without losing project state, so that early mistakes do not poison later work.
+**User Story:** As a Developer, I want my agent's built-in tools held to the same rules, so that Compass can't be bypassed.
 
 #### Acceptance Criteria
 
-1. WHEN a reset trigger fires, THE Context_Firewall SHALL have the Agent write a Handoff_File with the objective, completed actions, roadblocks, and next steps.
-2. WHEN the Handoff_File is written, THE Context_Firewall SHALL destroy the conversational context and start a new context seeded only with the system prompt and the Handoff_File.
-3. THE Context_Firewall SHALL fire resets on configured milestone events, such as a successful compile, a file write, or a module switch, and on a configured watchdog interval.
-4. WHEN the reflex drift score exceeds its threshold and a reset would discard significant work, THE Context_Firewall SHALL ask the Reasoning_Provider to confirm the session is stuck before resetting.
-5. WHEN a drift reset runs, THE Context_Firewall SHALL re-inject only validated facts from the Structural_Store and Vector_Store.
-6. WHEN a stale-context error or an external edit is reported, THE Context_Firewall SHALL reset context before the next edit.
-7. THE Context_Firewall SHALL preserve the Repo_Store, the Spinal_Stream, and the Semantic Commit Log across every reset.
+1. WHEN the host calls `compass hook --host <name>`, THE Hook_Adapter SHALL parse the host's event, obtain a decision from the Daemon, and reply in the host's format with allow, deny with a message, or ask ([ADR-0007](../docs/decisions/0007-enforcement-through-host-hooks.md)).
+2. WHEN a native tool would edit a tracked file and `hooks.native_edits` is `deny` (the default), THE Hook_Adapter SHALL deny it with a message pointing to the Compass `edit` tool.
+3. WHEN a native tool would run a shell command, THE Hook_Adapter SHALL evaluate command rules and return their decision.
+4. IF the Daemon cannot be reached within the hook timeout, THEN THE Hook_Adapter SHALL apply the configured fallback (`deny` by default for edits and `allow` for reads) and log the event.
+5. WHEN the Developer runs `compass init --host <name>`, THE Onboarding SHALL write that host's hook and permission configuration and show a diff of any file it changes.
+6. THE Compass documentation and `compass doctor` SHALL report each supported host's tier: full, partial, or advisory.
+7. THE Hook_Adapter SHALL support Claude Code at full tier in M1.
 
-### Requirement 36: Snapshots and Reflex-Undo (M4)
+### Requirement 26: Approvals (M1)
 
-**User Story:** As a Developer, I want to undo the Agent's last change near-instantly, so that a bad step costs seconds, not a manual cleanup.
+**Capabilities:** F22
 
-#### Acceptance Criteria
-
-1. WHEN a safe state is reached, such as a successful build, THE Snapshot_Manager SHALL take a Snapshot_Trio using deltas against the base image.
-2. THE Snapshot_Manager SHALL retain Snapshot_Trios in a bounded rolling window whose size is configurable.
-3. WHERE full-state snapshotting is enabled, THE Snapshot_Manager SHALL capture full sandbox state.
-4. WHEN the Developer runs `reflex_undo`, THE Snapshot_Manager SHALL revert the most recent Change_Set to the nearest Snapshot_Trio boundary.
-5. IF a file in the restore set changed outside Compass since the snapshot, THEN THE Snapshot_Manager SHALL raise a HITL_Gate prompt to keep the human change, apply the undo anyway, or abort.
-6. IF the requested undo is older than the retained window, THEN THE Snapshot_Manager SHALL report that it is unavailable.
-
-### Requirement 37: Session persistence and resume (M4)
-
-**User Story:** As a Developer, I want to quit and later continue where I left off, so that long work survives a restart.
+**User Story:** As a Developer, I want sensitive changes to wait for me wherever I am, and never to go through when I'm not there.
 
 #### Acceptance Criteria
 
-1. THE Session_Manager SHALL assign each run a session id and record its objective, latest Handoff_File, and a reference to its slice of the Spinal_Stream.
-2. WHEN the Developer runs `compass sessions`, THE Session_Manager SHALL list recent sessions with id, objective, last activity, and outcome.
-3. WHEN the Developer runs `compass resume`, THE Session_Manager SHALL resume the named session, or the most recent one when no id is given.
-4. WHEN a session resumes, THE Index_Validator SHALL re-validate the repository before control returns to the Agent.
-5. WHEN a session resumes, THE Session_Manager SHALL seed the new context from the stored Handoff_File and SHALL NOT restore serialized model context.
-6. THE Session_Manager SHALL resume headless and interactive sessions with the same commands.
+1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `compass watch` (M4), a desktop notification where available, and the edit result.
+2. THE Approval_Gate SHALL present the operation, paths, the rules that required approval, and a diff or review summary (M3).
+3. WHILE an approval is pending, THE Approval_Gate SHALL hold the change set unapplied for up to the configured wait (default 120 seconds) and then return a pending result with an approval id.
+4. WHEN the Developer runs `compass approve <id>` or `compass deny <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
+5. WHERE no Developer can answer (no interactive client and `approvals.unattended = "deny"`, the default), THE Approval_Gate SHALL deny the change set.
+6. WHERE configuration pre-authorizes an operation class for unattended runs, THE Approval_Gate SHALL approve that class without asking and record it.
+7. THE Approval_Gate SHALL record every request and decision in the logbook (M2).
 
-### Requirement 38: Authority-based context firewall and quarantine (M5)
+### Requirement 27: Secret tokenization (M2)
 
-**User Story:** As a Developer, I want untrusted content barred from triggering sensitive actions, so that prompt injection cannot run commands or push code.
+**Capabilities:** F23
 
-#### Acceptance Criteria
-
-1. THE Authority_Firewall SHALL tag every context item with a trust level: high for Developer input, medium for retrieved repository content, and low for web content.
-2. IF a Sink is requested and its authorizing content is low trust, THEN THE Authority_Firewall SHALL deny the Sink regardless of the Reasoning_Provider's decision.
-3. WHEN code is influenced by low-trust content, THE Sandbox_Manager SHALL run it only in a sandbox with no network and no host writes.
-4. WHEN sandbox output re-enters context, THE Authority_Firewall SHALL sanitize it and keep its trust tag.
-
-### Requirement 39: Local-first privacy, redaction, air-gap, and audit (M5)
-
-**User Story:** As a Developer, I want my code to stay on my machine unless I opt in, and to see exactly what left it, so that I can use Compass on proprietary code.
+**User Story:** As a Developer, I want secrets kept out of my agent's view without breaking its edits.
 
 #### Acceptance Criteria
 
-1. THE Compass binary SHALL keep the Repo_Store and Global_Store on the local machine.
-2. WHEN any text is about to leave the machine, THE Redaction_Filter SHALL scan it for API keys, secrets, PII, and internal IP addresses and redact matches before it is sent.
-3. THE Redaction_Filter SHALL run before egress unconditionally, including when it delays a call.
-4. WHERE a file is tagged `privacy: local` in `rigor.yaml`, THE Spinal_Loop SHALL route tasks touching it to a local model and SHALL NOT send its content to a cloud provider.
-5. THE Egress_Audit SHALL record every outbound request with its destination, size, and redaction count.
-6. WHEN the Developer runs `compass privacy-report`, THE Egress_Audit SHALL show what left the machine.
-7. THE Compass binary SHALL send no telemetry by default.
+1. WHEN any tool result is about to leave the Daemon, THE Tokenizer SHALL replace each detected secret with a session token of the form `⟦secret:N⟧` ([ADR-0008](../docs/decisions/0008-reversible-secret-tokenization.md)).
+2. THE Tokenizer SHALL map the same secret to the same token within a session.
+3. THE Tokenizer SHALL keep the token vault only in Daemon memory and SHALL NOT write it to disk, the logbook, or the event stream.
+4. WHEN a change set or codemod contains tokens from the session's vault, THE Pipeline SHALL replace them with the original values before the rules step.
+5. IF inbound content contains a token-shaped string not in the session's vault, THEN THE Pipeline SHALL reject the change set.
+6. THE Tokenizer SHALL detect common key and token formats, private keys, connection strings with credentials, and high-entropy values in assignment context, and SHALL skip values matching the project allowlist.
+7. WHEN a served line contains a token, THE Ledger SHALL record the hash of the original line, not the tokenized line.
 
-### Requirement 40: Built-in web search and fetch (M5)
+### Requirement 28: Local-only files (M2)
 
-**User Story:** As a Developer, I want the Agent to look up current documentation safely, so that it can use web content without that content controlling it.
+**Capabilities:** F24
 
-#### Acceptance Criteria
-
-1. WHERE web access is enabled for the project, THE Web_Access SHALL provide search and fetch Tools.
-2. THE Web_Access SHALL be disabled by default and when air-gap mode is active.
-3. THE Authority_Firewall SHALL tag all search results and fetched pages as low trust.
-4. THE Web_Access SHALL reduce fetched HTML to text, strip scripts and active content, and bound response size and time.
-5. THE Web_Access SHALL send requests through the sandbox network path and the Redaction_Filter.
-6. THE Egress_Audit SHALL record every web query and fetched URL.
-7. THE Web_Access SHALL use the configured search backend, defaulting to a privacy-preserving engine, and SHALL attach no identity or project data to requests.
-
-### Requirement 41: Local model strategy and shadow routing (M6)
-
-**User Story:** As a Developer, I want tasks to run on local models when they can, so that I depend less on cloud models and keep sensitive work offline.
+**User Story:** As a Developer, I want some files never to be shown to the agent at all.
 
 #### Acceptance Criteria
 
-1. THE Local_Inference SHALL default to Candle running in-process.
-2. WHERE the Developer selects `llama-cpp-rs` or an Ollama or LocalAI server, THE Local_Inference SHALL use it through the same trait.
-3. THE Compass binary SHALL support a mid-size local coding model as a reasoning tier and a small local model as the reflex tier.
-4. WHEN the Agent requests a fill-in-the-middle completion, THE Local_Inference SHALL complete code in place from the surrounding lines.
-5. WHEN a task is submitted, THE Shadow_Router SHALL score its complexity and route it to a local or cloud model according to the configured threshold.
-6. WHEN the Developer escalates a task, THE Shadow_Router SHALL send it to the cloud reasoning tier.
-7. WHEN all configured tiers are local, THE Compass binary SHALL complete a task end to end without network access.
+1. WHERE a path matches `privacy.local`, THE Privacy_Guard SHALL return only a withheld notice with the path and size from any tool that would serve its contents.
+2. THE Grep_Engine SHALL exclude local-only files from results and report how many were excluded.
+3. THE Outliner and Ref_Graph SHALL NOT serve symbols or signatures from local-only files.
+4. WHEN a native tool would read a local-only file, THE Hook_Adapter SHALL deny it.
+5. THE Edit_Engine SHALL reject edits to local-only files unless a rule explicitly allows them with approval.
 
-### Requirement 42: Rigor check and shadow validation (M7)
+### Requirement 29: Logbook (M2)
 
-**User Story:** As a Developer, I want each change measured for complexity and dependency drift, so that technical debt is caught before it lands.
+**Capabilities:** F25
 
-#### Acceptance Criteria
-
-1. WHEN a change is proposed, THE Rigor_Engine SHALL compute its cyclomatic complexity impact and detect any new dependency that duplicates an existing one.
-2. WHEN rigor alignment falls below the configured threshold, THE Rigor_Engine SHALL require a refactor before the change can be committed.
-3. THE Rigor_Engine SHALL record code health metrics over time in the Repo_Store.
-4. WHILE the Agent drafts a change, THE Rigor_Engine SHALL run reflex `check` validations for configured rules such as `uses_unsafe_rust`, `matches_naming_convention`, and `introduces_new_dependencies` in parallel.
-5. WHEN a critical rule fails, THE Rigor_Engine SHALL intercept the write and return the violation to the Agent before the Developer sees the change.
-
-### Requirement 43: Codebase Immune System (M7)
-
-**User Story:** As a Developer, I want every proposed change detected, validated, and rejected on violation, so that the project's rules hold no matter which model is driving.
+**User Story:** As a Developer on a regulated team, I want a trustworthy record of what the agent did.
 
 #### Acceptance Criteria
 
-1. WHEN a change is proposed, THE Immune_System SHALL score it with the Reflex_Provider before it is written.
-2. WHEN the detection score flags a change, THE Immune_System SHALL escalate it to deterministic rule validation and, for semantic concerns, to the Reasoning_Provider.
-3. THE Immune_System SHALL validate every proposed diff against the project's Rigor Constraints.
-4. IF a diff violates a Rigor Constraint, THEN THE Immune_System SHALL intercept the tool call, revert the change, and return a typed error to the Agent.
-5. THE Immune_System SHALL NOT block a change on a Reflex_Output alone.
-6. THE Immune_System SHALL run its deterministic and reflex stages concurrently and SHALL reject immediately on a deterministic violation.
+1. THE Logbook SHALL append an entry for every applied change set, undo, rule violation, approval request and decision, verification run, hook decision, and session start and end ([ADR-0012](../docs/decisions/0012-hash-chained-logbook.md)).
+2. EACH entry SHALL include a timestamp, session, kind, structured details, and the hash of the previous entry.
+3. THE Logbook SHALL record served-content summaries per session (paths, byte counts, tokens issued, withheld files) and SHALL NOT record source text or secret values.
+4. WHEN the Developer runs `compass logbook verify`, THE Logbook SHALL recompute the chain and report the first entry where it breaks, if any.
+5. WHEN the Developer runs `compass logbook` (alias `audit`) with filters, THE Logbook SHALL list matching entries, and with `--export` write them as JSON Lines.
 
-### Requirement 44: ADR index and greenfield support (M7)
+### Requirement 30: Structural codemods (M3)
 
-**User Story:** As a Developer starting a new project, I want my agreed decisions enforced, so that the Agent does not drift from the stack we chose.
+**Capabilities:** F26
 
-#### Acceptance Criteria
-
-1. WHEN `adr.yaml` changes, THE ADR_Index SHALL load its requirements, stack choices, and constraints as structured rows and vectors.
-2. WHEN a proposal conflicts with a recorded decision, THE ADR_Index SHALL intercept it and name the decision it conflicts with.
-3. WHEN the Developer asks for a stack decision, THE Rigor_Engine SHALL score the options against project values and write the chosen rule into the Rigor Rules.
-4. WHEN initial scaffolding proposes a dependency manifest, THE Immune_System SHALL flag known-insecure dependencies deterministically and redundant ones as advisory.
-
-### Requirement 45: Real-time index bootstrapping and semantic annotations (M7)
-
-**User Story:** As a Developer, I want new code indexed as the Agent writes it, so that later files can look up what earlier files defined.
+**User Story:** As a Developer, I want the agent to make the same structural change in many places, correctly and all at once.
 
 #### Acceptance Criteria
 
-1. WHEN the Agent writes a file, THE Indexer SHALL index new definitions through the Writer_Task before the next tool call.
-2. WHEN a file is created, THE Indexer SHALL have the Reasoning_Provider write a one- or two-sentence summary of its purpose and store it as a vector in the Vector_Store.
-3. WHEN the Agent queries symbols after a write, THE Grounding_Service SHALL include definitions indexed from that write.
+1. WHEN the agent calls `apply_pattern` with a language, a structural pattern, a rewrite template, and a scope, THE Codemod_Engine SHALL find every match in full-tier files of that language within the scope.
+2. WHEN `dry_run` is set (the default), THE Codemod_Engine SHALL return each match with its anchors and the proposed replacement, and record the matched lines as served.
+3. WHEN the agent applies a codemod, THE Codemod_Engine SHALL build one change set and submit it through the Pipeline.
+4. THE Codemod_Engine SHALL apply exactly the replacements shown in the preview, and IF any matched file changed since the preview, THEN the change set SHALL be rejected as stale.
+5. WHERE the number of files affected exceeds the configured threshold, THE Pipeline SHALL require approval.
 
-### Requirement 46: LSP diagnostics gate (M7)
+### Requirement 31: Impact and affected tests (M3)
 
-**User Story:** As a Developer, I want language-server errors to send the Agent back before I see a change, so that any language gets real diagnostics.
+**Capabilities:** F27
 
-#### Acceptance Criteria
-
-1. THE LSP_Gate SHALL start each configured language server as a child process and speak JSON-RPC over its stdio using `lsp-types`.
-2. WHEN a change is proposed, THE LSP_Gate SHALL sync the changed documents with `didOpen` and `didChange`.
-3. THE LSP_Gate SHALL wait for diagnostics to settle for a configured quiescence window or timeout without blocking the Spinal_Loop.
-4. WHEN settled diagnostics contain an error in a changed file, THE LSP_Gate SHALL return the errors to the Agent for correction.
-5. IF no language server is available for a file's language, THEN THE LSP_Gate SHALL skip the gate with a warning and raise a HITL_Gate prompt to accept the skip, install a server, or name an installed one.
-6. WHEN the Developer answers that prompt, THE Config_Loader SHALL remember the choice so the prompt does not repeat.
-
-### Requirement 47: Semantic commit log (M7)
-
-**User Story:** As a Developer, I want a record of why changes were made, so that rationale is queryable beyond git diffs.
+**User Story:** As a Developer, I want to know what a change touches and to run only the tests that matter, so that the agent's loop stays fast.
 
 #### Acceptance Criteria
 
-1. WHEN the Context_Firewall resets, THE Commit_Logger SHALL have the Reasoning_Provider summarize intent versus outcome into `LOG.md`.
-2. WHEN `LOG.md` is updated, THE Commit_Logger SHALL index the new entry in the Vector_Store.
-3. IF summarization fails, THEN THE Commit_Logger SHALL record the failure and SHALL NOT block work.
+1. WHEN the agent calls `impact` with a change set or a list of symbols, THE Impact_Analyzer SHALL return the changed symbols, their callers to a configured depth with resolution labels, exported symbols whose signatures change, and affected tests.
+2. THE Impact_Analyzer SHALL identify tests by configured test path patterns and test attributes recognized by the grammar.
+3. THE Impact_Analyzer SHALL treat a test as affected when it reaches a changed symbol through references of any resolution, when its file matches a configured naming convention for a changed file, or when imported coverage data maps it to a changed file.
+4. WHERE the project declares a test selection template, THE Verifier SHALL run only affected tests for change-scoped verification, and the full suite for commit-scoped verification.
+5. IF no test selection template is declared, THEN THE Verifier SHALL run the full declared command.
 
-### Requirement 48: Capability-based permissions (M7)
+### Requirement 32: Change review (M3)
 
-**User Story:** As a Developer, I want each session limited to the capabilities it needs, so that drift cannot escalate into broader access.
+**Capabilities:** F28
 
-#### Acceptance Criteria
-
-1. WHEN a sandbox session starts, THE Capability_Manager SHALL issue a JSON capability token listing its permissions.
-2. WHEN goal alignment drifts below the configured threshold, THE Capability_Manager SHALL downgrade the token.
-3. IF a Tool call requires a capability the token lacks, THEN THE Capability_Manager SHALL deny it with a typed error.
-4. THE Capability_Manager SHALL NOT upgrade a token during a session without Developer approval through the HITL_Gate.
-
-### Requirement 49: Schema-validated agent output (M7)
-
-**User Story:** As a Developer, I want agent logs and structured outputs held to a contract, so that downstream tools can rely on them.
+**User Story:** As a Developer, I want a clear, consistent summary of every change, for me, the agent, and my pull requests.
 
 #### Acceptance Criteria
 
-1. THE Spinal_Loop SHALL validate the Agent's structured outputs and logs against schemas generated from Rust types.
-2. IF an output fails validation, THEN THE Spinal_Loop SHALL return the validation errors to the Agent and request a corrected output.
+1. WHEN the agent calls `review` with a change set or a waypoint range, THE Reviewer SHALL return symbols added, changed, removed, and renamed; public API signature changes; dependency changes; rules evaluated with results; and verification results.
+2. THE Reviewer SHALL produce its summary deterministically from the index, journal, and logbook, without calling a model.
+3. THE Reviewer SHALL render the summary as structured data for the agent, as an approval card section, and as Markdown with `compass review --markdown` for pull request descriptions.
+4. THE Reviewer SHALL attach a review to every edit result when `annotate.review` is enabled.
 
-### Requirement 50: Human-in-the-loop triggers (M7)
+### Requirement 33: Edit-ready diagnostics (M3)
 
-**User Story:** As a Developer, I want sensitive actions to wait for my approval, so that nothing irreversible happens without me.
+**Capabilities:** F29
 
-#### Acceptance Criteria
-
-1. WHERE `rigor.yaml` marks a Sink with `requires_approval`, THE HITL_Gate SHALL hold the Sink until the Developer approves or denies it.
-2. WHEN the HITL_Gate holds a Sink, THE TUI SHALL show the Sink, its arguments, and its trust provenance.
-3. WHEN the Developer denies a Sink, THE HITL_Gate SHALL return a typed denial to the Agent.
-4. THE HITL_Gate SHALL record every decision in the Egress_Audit.
-
-### Requirement 51: Git, GitHub, and GitLab understanding (M7)
-
-**User Story:** As a Developer, I want the Agent to understand my repository's history and my forge, so that it can act on real branches, PRs, and issues.
+**User Story:** As a Developer, I want build and test failures handed to the agent in a form it can act on immediately.
 
 #### Acceptance Criteria
 
-1. THE VCS_Integration SHALL read branches, staged and unstaged changes, blame, and history through `gitoxide`.
-2. THE VCS_Integration SHALL perform commit and push through the installed `git` CLI until each operation meets the dependency watch-list bar for `gitoxide`.
-3. WHEN the Agent drafts a commit message, THE VCS_Integration SHALL use the Semantic Commit Log for context.
-4. THE VCS_Integration SHALL read pull and merge requests, issues, review comments, and CI status through `gh`, `glab`, or their APIs.
-5. THE VCS_Integration SHALL treat `git push`, `gh pr create`, and `glab mr create` as Sinks that require HITL_Gate approval.
-6. THE VCS_Integration SHALL read forge tokens from the Credential_Store and SHALL send forge requests through the Egress_Audit.
+1. THE Diagnostics_Mapper SHALL parse output from Rust (cargo JSON), TypeScript (`tsc`), ESLint (JSON), Python (`pytest`), and Go, and a generic `file:line:col: message` form.
+2. THE Diagnostics_Mapper SHALL map each diagnostic to its file, its enclosing symbol, and the surrounding lines with anchors, recording those lines as served.
+3. THE Verifier SHALL include mapped diagnostics in verification results instead of raw output when a parser recognizes the output.
+4. IF output is not recognized, THEN THE Verifier SHALL return the trimmed raw output.
 
-### Requirement 52: User skills with hot reload (M7)
+### Requirement 34: Budgeted context (M3)
 
-**User Story:** As a Developer, I want to write my own skills with Compass and load them without restarting, so that I can extend the harness quickly.
+**Capabilities:** F30
 
-#### Acceptance Criteria
-
-1. WHEN the Developer runs the skill scaffold command, THE Skill_Loader SHALL generate a skill definition, tool schema, and stub implementation in the repo skills directory.
-2. WHEN the Developer runs `compass reload`, THE Skill_Loader SHALL recompile skills through `compass skill sync` and make new or changed skills available without a session restart.
-3. WHERE file-watch mode is enabled, THE Skill_Loader SHALL reload when a skill file changes.
-4. THE Skill_Loader SHALL hot-reload declarative and scripted or WASM skills in process and SHALL reload compiled Rust skills through a rebuild.
-5. THE Skill_Loader SHALL enforce each user skill's declared capabilities through the Capability_Manager, run its code in a sandbox, and pass its tool calls through the Authority_Firewall.
-6. IF a user skill declares a capability the security model would gate, THEN THE Skill_Loader SHALL require the same approval a built-in Tool would.
-
-### Requirement 53: Pre-commit intent audit (M7)
-
-**User Story:** As a Developer, I want the final diff checked against what I asked for, so that a change that compiles but misses the point does not get committed.
+**User Story:** As a Developer, I want the agent to get the most useful context for a task in one call, without blowing its budget.
 
 #### Acceptance Criteria
 
-1. WHEN a commit is proposed, THE Intent_Auditor SHALL have the Reasoning_Provider score whether the diff satisfies the original objective.
-2. WHEN the score is below the configured threshold, THE Intent_Auditor SHALL keep the task open and return the gaps to the Agent.
-3. WHEN the Developer overrides the audit, THE Intent_Auditor SHALL allow the commit and record the override.
-4. THE Intent_Auditor SHALL run once per proposed commit, not on every turn.
+1. WHEN the agent calls `context` with a target (symbol, file, or anchor) and a token budget, THE Context_Builder SHALL return the target's source, outlines of its direct callers and callees, related tests, and recent commits touching it, ranked by relevance.
+2. THE Context_Builder SHALL estimate tokens with the reference tokenizer and return the highest-ranked items that fit within the budget.
+3. THE Context_Builder SHALL report which items were omitted and the budget each would need.
+4. THE Context_Builder SHALL rank deterministically from reference distance, resolution, and recent change history.
 
-### Requirement 54: Compiled skills and memory, slice B (M7)
+### Requirement 35: Fleet (M4)
 
-**User Story:** As a Developer, I want skill guardrails, symbol-anchored memory, and a gated memory write path, so that the Agent remembers what is true about my code and skills add enforceable limits.
+**Capabilities:** F31
 
-#### Acceptance Criteria
-
-1. WHEN a session starts, THE Spinal_Loop SHALL load all always-on Compiled_Skills within a configured token budget, in priority order, and warn which were left out.
-2. WHEN a Repo-scope and a Global-scope always-on Compiled_Skill share an id, THE Spinal_Loop SHALL use the Repo-scope one.
-3. WHEN the Recall_Engine returns candidates, THE Recall_Engine SHALL score them with `ReflexProvider::score`, keep uncertain ones, and break ties with `ReflexProvider::choose`.
-4. IF the Reflex_Provider is unavailable during recall, THEN THE Recall_Engine SHALL use the fused order and flag the set as untriaged.
-5. WHEN Triage drops candidate Compiled_Skills, THE Spinal_Loop SHALL include a stub naming them and expose a Tool that loads one for the current turn, recording each load as a misprune event.
-6. WHEN a Compiled_Skill is recalled, THE Recall_Engine SHALL add its rules one edge away and THE Spinal_Loop SHALL build the turn's Tool registry from the recalled skills' required tools plus the core tools.
-7. WHEN a turn ends, THE Spinal_Loop SHALL remove recalled content from conversation history.
-8. THE Spinal_Loop SHALL cap recalled content at a configured token limit, dropping the lowest-ranked entries first.
-9. WHEN a Tool call is about to be dispatched, THE Spinal_Loop SHALL evaluate every guardrail check bound to the active Compiled_Skills deterministically, without calling any model.
-10. IF a guardrail check fails, THEN THE Spinal_Loop SHALL withhold the call and return a typed error naming the check.
-11. IF a guardrail check cannot be evaluated, THEN THE Spinal_Loop SHALL apply the skill's withhold or escalate policy, defaulting to withholding Sinks and allowing read-only calls.
-12. THE Spinal_Loop SHALL NOT let a guardrail pass authorize a Sink that the Authority_Firewall or Capability_Manager denies.
-13. THE Memory_Store SHALL store each Memory_Triple with subject, predicate, object, confidence between 0.0 and 1.0, a timestamp, and, where it names a symbol, an anchor to that symbol's row.
-14. WHEN an anchored symbol is deleted or its Symbol_Body_Hash changes, THE Memory_Store SHALL mark dependent Memory_Triples stale in the same transaction.
-15. THE Recall_Engine SHALL exclude stale Memory_Triples unless they are requested explicitly.
-16. WHEN a turn proposes a Memory_Triple, THE Memory_Store SHALL redact it, evaluate it with `ReflexProvider::check` and `ReflexProvider::score`, merge exact duplicates, hold contradictions for escalation, and discard low-scoring proposals.
-17. IF the Reflex_Provider is unavailable when a Memory_Triple is proposed, THEN THE Memory_Store SHALL reject the proposal.
-18. THE Memory_Store SHALL NOT copy or promote Memory_Triples, skill statistics, or other repo-derived data into the Global_Store or any store another repository reads.
-
-### Requirement 55: Offline consolidation, slice C (after the MLP)
-
-**User Story:** As a Developer, I want an optional offline pass that learns from past sessions in a repository, so that skills improve without slowing live work.
+**User Story:** As a Developer running several agents, I want them to avoid trampling each other's work.
 
 #### Acceptance Criteria
 
-1. WHERE the `consolidate` Cargo feature is enabled, THE Consolidator SHALL be available as `compass consolidate`.
-2. WHERE the `consolidate` feature is not enabled, THE Compass binary SHALL contain no Consolidator code and no DuckDB dependency.
-3. WHEN the Developer runs `compass consolidate`, THE Consolidator SHALL read the Spinal_Stream and the Repo_Store read-only and update per-repo skill statistics, including for Global-scope skills.
-4. WHEN the Developer runs `compass consolidate`, THE Consolidator SHALL prune Memory_Triples whose confidence has decayed below the configured floor.
-5. WHEN a tool sequence recurs with verified success, THE Consolidator SHALL write a proposed Skill_Source to the repository's `.compass/proposals/` and SHALL NOT write to any skills directory or store row directly.
-6. THE Consolidator SHALL apply all store changes through the Writer_Task as one transaction, SHALL NOT write to the Global_Store, and SHALL NOT run while another process holds the Repo_Lock.
-7. IF a consolidation run fails, THEN THE Consolidator SHALL leave the Repo_Store as it was before the run.
-8. THE Spinal_Loop SHALL NOT depend on the Consolidator having run.
+1. WHEN a session calls `lease` with files or symbols, THE Fleet_Manager SHALL grant the lease if no other session holds a conflicting one, and otherwise report the holder.
+2. THE Fleet_Manager SHALL expire a lease after its time to live (default 10 minutes), extended automatically by the holder's activity on the leased items.
+3. WHERE `fleet.mode = "enforced"`, THE Pipeline SHALL reject a change set touching items leased by another session and name the holder.
+4. WHERE `fleet.mode = "advisory"` (the default), THE Pipeline SHALL apply the change set and include a notice naming the other holder.
+5. WHEN a session edits a file without holding a lease and no one else holds one, THE Fleet_Manager SHALL grant it an implicit lease on the touched symbols.
+6. WHEN a session ends, THE Fleet_Manager SHALL release its leases.
 
-### Requirement 56: Budget guardrails (M8)
+### Requirement 36: Watch (M4)
 
-**User Story:** As a Developer, I want hard caps on tokens and cost, so that a session cannot spend more than I allow.
+**Capabilities:** F32
 
-#### Acceptance Criteria
-
-1. THE Budget_Guard SHALL enforce configured per-session and per-task token and cost caps.
-2. WHEN a model call is about to be sent, THE Budget_Guard SHALL allow it only if the Reference_Tokenizer estimate plus the configured safety margin fits within the remaining budget.
-3. WHEN a call completes, THE Budget_Guard SHALL settle the budget with the provider-reported usage.
-4. WHEN a cap is reached, THE Budget_Guard SHALL stop further model calls in that scope and report the cap to the Developer.
-5. WHEN the reflex model predicts that a step is expensive, THE Budget_Guard SHALL pause and ask the Developer to confirm.
-
-### Requirement 57: Cost and token accounting (M8)
-
-**User Story:** As a Developer, I want to see what a session spends as it runs, so that I can judge whether the harness is paying for itself.
+**User Story:** As a Developer, I want a live view of what my agents are doing that's genuinely nice to keep open.
 
 #### Acceptance Criteria
 
-1. THE Token_Ledger SHALL roll up input and output tokens and cost per turn, per task, and per session.
-2. THE Token_Ledger SHALL attribute each call to its type: reasoning turn, reflex escalation, compile retry, commit-time gate, or recall injection.
-3. THE Token_Ledger SHALL report local-model calls with token counts and zero cost.
-4. IF a tier has no configured price, THEN THE Token_Ledger SHALL report its cost as unknown.
-5. THE TUI SHALL show the live rollup, and WHEN the Developer runs `compass cost`, THE Compass binary SHALL print the rollup for the last or a named session.
-6. THE Token_Ledger SHALL report tokens added by recalled content and tokens saved by Tool registry pruning as separate figures.
+1. WHEN the Developer runs `compass watch`, THE Watch SHALL show a live feed of events, highlighted moments for safety catches, the fleet view, session counters, and pending approvals, following the experience guide.
+2. THE Watch SHALL let the Developer approve or deny the selected approval with one key, view its diff or review, and undo the last waypoint after confirmation.
+3. THE Watch SHALL keep responding to input within 50ms while events arrive.
+4. WHEN run with `--plain` or without a terminal, THE Watch SHALL stream the same events as text lines.
+5. THE Watch SHALL use the configured theme and voice and respect `NO_COLOR`, reduced motion, and screen-reader mode.
 
-### Requirement 58: Dedup cache and flight recorder (M8)
+### Requirement 37: Commit provenance (M5)
 
-**User Story:** As a Developer, I want repeated tool calls answered from cache and every session traceable, so that work is faster and debuggable.
+**Capabilities:** F33
 
-#### Acceptance Criteria
-
-1. WHEN a read-only Tool call repeats with identical arguments within the configured TTL and its inputs are unchanged, THE Dedup_Cache SHALL return the cached result.
-2. THE Dedup_Cache SHALL NOT cache Sinks or calls with side effects.
-3. WHEN the Developer runs `compass trace`, THE Flight_Recorder SHALL print the Spinal_Stream of the last or a named session.
-4. THE TUI SHALL show the same stream as a scrollable panel.
-5. WHEN `compass trace` shows a turn, THE Flight_Recorder SHALL include recall sets, triage outcomes, prune stubs, guardrail results, and misprune events for that turn.
-
-### Requirement 59: Metadata hygiene (M8)
-
-**User Story:** As a Developer, I want `.compass/` to clean up after itself, so that it does not grow without bound.
+**User Story:** As a Developer on a regulated team, I want each commit traceable to what the agent did and which checks passed.
 
 #### Acceptance Criteria
 
-1. THE Hygiene SHALL prune Snapshot_Trios outside the retained window.
-2. THE Hygiene SHALL cap logs and the Spinal_Stream by size and age.
-3. WHEN Compass starts and after each session, THE Hygiene SHALL garbage-collect orphaned sandbox deltas and image layers.
-4. THE Hygiene SHALL prune retired Repo-scope Compiled_Skills, their edges, and orphaned skill statistics after the retention window through the Writer_Task.
-5. WHILE an authoring command holds the Global_Writer_Lock, THE Hygiene SHALL prune retired Global-scope Compiled_Skills after the retention window.
+1. WHEN the Developer runs `compass provenance install`, THE Provenance SHALL install a `prepare-commit-msg` git hook that adds `Compass-Change:` trailers for the change sets in the commit and a `Compass-Logbook:` trailer with the chain head.
+2. THE Provenance SHALL determine a commit's change sets by matching staged file hashes against waypoint hashes.
+3. WHEN the Developer runs `compass provenance <commit>`, THE Provenance SHALL list the change sets, rules, approvals, and verification results recorded for that commit.
+4. WHEN the Developer runs `compass logbook verify --against-git`, THE Logbook SHALL check that every chain head named in reachable commit trailers exists in the chain.
+5. THE Provenance hook SHALL NOT block a commit if the Daemon is unavailable, and SHALL note the missing trailer instead.
 
-### Requirement 60: Headless mode (M8)
+### Requirement 38: Policy packs (M5)
 
-**User Story:** As a Developer, I want to run Compass in CI and scripts, so that the same loop works without a terminal.
+**Capabilities:** F34
 
-#### Acceptance Criteria
-
-1. WHEN Compass runs with `--headless` or stdout is not a TTY, THE Headless_Frontend SHALL drive the same Spinal_Loop and emit domain events as JSONL.
-2. WHILE running headless, THE HITL_Gate SHALL deny any Sink marked `requires_approval` unless config or a flag pre-authorizes that class of Sink.
-3. THE HITL_Gate SHALL record every headless approval decision in the Egress_Audit.
-4. WHEN a headless run ends, THE Headless_Frontend SHALL emit a summary with the objective, outcome, files touched, and tokens and cost.
-5. IF a headless run ends on an unmet gate, a denied required approval, or a budget cap, THEN THE Headless_Frontend SHALL exit with a non-zero status.
-
-### Requirement 61: Testing and benchmark infrastructure (all milestones)
-
-**User Story:** As a maintainer, I want the deterministic core property-tested and every headline claim measured, so that the design's guarantees are verified and its targets become real numbers.
+**User Story:** As a team lead, I want to share a standard set of rules across projects.
 
 #### Acceptance Criteria
 
-1. THE Benchmark_Harness SHALL include property tests with `proptest` for Hashline round trips, stale-context rejection, rejection of edits to lines never served, Change_Set rollback, and index-to-file consistency.
-2. THE Benchmark_Harness SHALL run `criterion` benchmarks against a versioned multi-language fixture corpus.
-3. THE Benchmark_Harness SHALL maintain versioned labeled evaluation sets for intent routing, retrieval relevance, and recall relevance.
-4. THE Benchmark_Harness SHALL include a Task_Suite of representative coding tasks with automatic pass/fail checks, each run on the current frontier model through Compass and through a plain-wrapper baseline.
-5. WHEN a milestone reaches its exit, THE Benchmark_Harness SHALL run that milestone's benchmark gate and record the results against the targets in the overview's headline-figures table.
-6. WHEN each MLP milestone exits, THE Benchmark_Harness SHALL re-run the Task_Suite and record whether the baseline matches Compass on task completion for that milestone's erodable features.
-7. THE Benchmark_Harness SHALL run sandbox and Spinal_Loop integration tests where a container engine is available and report them as skipped where it is not.
-8. THE Benchmark_Harness SHALL run unit and property tests on macOS, Linux, and Windows.
+1. THE Pack_Manager SHALL load packs listed in `extends` in `compass.toml`, by built-in name, installed name, or relative path, in the order listed, with project rules applied last.
+2. EACH pack SHALL declare a name, version, description, and rules.
+3. THE Compass binary SHALL ship starter packs for secret hygiene, Rust safety, and logging of sensitive fields, each labelled as heuristic and not a compliance certification.
+4. WHEN the Developer runs `compass pack add <path or git URL>`, THE Pack_Manager SHALL fetch a git URL with the system `git` command, show the pack's rules, and install it into the user packs directory after confirmation.
+5. WHEN two packs define the same rule id, THE Pack_Manager SHALL use the later one and report the override in `compass config explain`.
 
-### Requirement 62: Packaging and single-binary identity (all milestones)
+### Requirement 39: Stats and recaps (M5)
 
-**User Story:** As a Developer in any language, I want to drop one binary in my path and have the grounded core work, so that I need nothing else installed.
+**Capabilities:** F35
+
+**User Story:** As a Developer, I want to see what Compass has done for me.
 
 #### Acceptance Criteria
 
-1. THE Compass binary SHALL run repository mapping, symbol grounding, AST folding, hash-validated editing, grep, vector search, and the TUI with no runtime dependency outside the binary.
-2. THE Compass binary SHALL build for macOS, Linux, and Windows.
-3. THE Compass binary SHALL require a C toolchain only at build time for statically linked grammars.
-4. WHERE an optional feature needs an external runtime or a C or C++ library, such as a container engine, the `git` CLI, `llama-cpp-rs`, or DuckDB, THE Compass binary SHALL keep it out of the default build or detect its absence and degrade with a message.
-5. THE Compass binary SHALL NOT include TrueNorth MCP or any integration with it.
+1. WHEN a session ends, THE Stats SHALL write a recap to the logbook with duration, edits, files, stale edits caught, rules held, secrets tokenized, verification results, and estimated tokens saved.
+2. THE Stats SHALL estimate tokens saved as the reference-tokenizer size of full reads of the files served minus the size of what was served, labelled as an estimate.
+3. WHEN the Developer runs `compass recap [session]`, THE Stats SHALL show the recap in the configured voice.
+4. WHEN the Developer runs `compass stats`, THE Stats SHALL show totals per repository over a chosen period.
+5. THE Stats SHALL compute every figure from the logbook, so that recaps and stats always agree with it.
+
+### Requirement 40: Polish (M5)
+
+**Capabilities:** F36
+
+**User Story:** As a Developer, I want Compass to feel finished on every platform.
+
+#### Acceptance Criteria
+
+1. THE CLI SHALL ship the `chart`, `night-watch`, `signal`, and `mono` themes in light and dark variants, selectable in user config.
+2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command.
+3. THE Compass binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
+4. THE Benchmark_Harness SHALL run integration tests on Windows in continuous integration.
