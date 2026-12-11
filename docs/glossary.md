@@ -31,7 +31,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 
 ## Editing
 
-- **Anchor** (`Anchor`): a `LINE:PREFIX` tag on a served line, for example `142:a3f9` ([ADR-0002](decisions/0002-line-hash-anchors.md)).
+- **Anchor** (`Anchor`): a `LINE:PREFIX` tag on a served line, for example `142:a3f9` ([ADR-0023](decisions/0023-keyed-line-anchors.md)).
 - **Served line:** a line some tool returned to a session. Only served lines can be edited.
 - **Ledger** (`Ledger`): the per-session record of served lines (line number and full hash), remapped after every applied edit.
 - **File token:** the file-level hash served with any file view; required to delete a file.
@@ -41,6 +41,8 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Commit point:** the single step at which files change on disk.
 - **Undo point** (*seal* in the `familiar` voice): the state before one applied change set, which `undo` restores; one per change set ([ADR-0009](decisions/0009-undo-journal.md)).
 - **Journal:** the stored original contents that make undo possible.
+- **Apply journal entry:** the record written before files change, with each path's original content and intended hash, used to finish or roll back a change set after a crash ([ADR-0026](decisions/0026-apply-journal-recovery.md)).
+- **Keyed hash:** a BLAKE3 hash computed with a per-repository secret key; every hash Hexward serves is keyed ([ADR-0023](decisions/0023-keyed-line-anchors.md)).
 
 ## Rules and safety
 
@@ -48,14 +50,19 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Pattern rule:** a rule written as a structural code pattern, matched with tree-sitter.
 - **Verification command** (`Verification_Command`): a project command (build, lint, test) run after a change, blocking or advisory.
 - **Approval** (`Approval`): a developer decision required before a change set is applied.
+- **Confirmation code:** a short random code shown only to the developer with each approval or undo decision, required by `hexward approve`, `hexward deny`, and `hexward undo` ([ADR-0020](decisions/0020-developer-decision-channel.md)).
+- **Protected path:** `hexward.toml`, pack files, host hook configuration, `.hexward/`, and `.git/`; changes need approval or are rejected ([ADR-0021](decisions/0021-protected-paths.md)).
+- **Trust:** the developer's recorded agreement to run the commands a project declares, given with `hexward trust` ([ADR-0022](decisions/0022-project-trust.md)).
+- **Safety key:** a configuration key that committed project configuration and packs can tighten but never loosen.
 - **Unattended policy:** what happens to approvals when no developer can answer (deny by default).
 - **Hook decision:** `allow`, `deny`, or `ask`, returned to the host for a native tool call.
-- **Token** (secret token): a placeholder such as `⟦secret:7⟧` that stands for a detected secret within one session ([ADR-0008](decisions/0008-reversible-secret-tokenization.md)).
-- **Vault:** the in-memory, per-session map from tokens to original values.
+- **Token** (secret token): a placeholder such as `⟦secret:k3:7⟧` that stands for a detected secret; `k3` is the vault tag ([ADR-0024](decisions/0024-session-tagged-secret-tokens.md)).
+- **Vault:** the in-memory map from tokens to original values for one session label, identified by the tag inside each token.
 - **Local-only file:** a file matched by `privacy.local`, never served by Hexward.
 - **Feedback** (verification): fast results that help the agent fix its own change, which is what Hexward's verification provides.
 - **Evidence** (verification): results a provenance tool observed and bound to a commit, which is TrueNorth's job, not Hexward's.
-- **Logbook** (`Logbook`): the hash-chained operational record of what happened ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)).
+- **Chain head:** the sequence number and hash of the latest logbook entry, recorded outside the repository to detect truncation.
+- **Logbook** (`Logbook`): the hash-chained operational record of what happened ([ADR-0027](decisions/0027-logbook-store-and-anchors.md)).
 - **Evidence export** (`Evidence_Exporter`): selected logbook entries written as versioned JSON Lines for provenance tools to consume.
 
 ## Insight and leases (MLP)

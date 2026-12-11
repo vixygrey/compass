@@ -25,17 +25,23 @@ It is reviewed at every milestone exit.
 
 | Threat | Defense | Strength |
 | :--- | :--- | :--- |
-| Agent edits a file based on a stale view and overwrites the developer's work | Anchors validated against disk, stale rejection, served-line remapping ([ADR-0002](decisions/0002-line-hash-anchors.md)) | Strong |
-| Multi-file change half-applies | Change sets with a journal and a single commit point ([ADR-0006](decisions/0006-gate-pipeline.md)) | Strong |
+| Agent edits a file based on a stale view and overwrites the developer's work | Anchors validated against disk, stale rejection, served-line remapping ([ADR-0023](decisions/0023-keyed-line-anchors.md)) | Strong |
+| Multi-file change half-applies, including after a crash or power loss | Change sets with a single commit point ([ADR-0006](decisions/0006-gate-pipeline.md)) and an apply journal replayed on start ([ADR-0026](decisions/0026-apply-journal-recovery.md)) | Strong; a file someone changed after the crash is reported, never overwritten |
 | Agent edits code it never looked at | Unserved lines cannot be edited; deletes require a file token | Strong |
 | Agent violates a project rule through Hexward's edit tool | Deterministic rules before the commit point | Strong |
-| Agent bypasses Hexward with the host's native edit tool | Host hooks deny or redirect ([ADR-0007](decisions/0007-enforcement-through-host-hooks.md)) | Strong on full-support hosts, partial or none elsewhere |
+| Agent bypasses Hexward with the host's native edit or write tool, including by creating new files | Host hooks deny native writes to any repository path ([ADR-0025](decisions/0025-native-write-policy.md)) | Strong on full-support hosts, partial or none elsewhere |
+| Agent writes files through shell commands (`sed -i`, redirection) | Command rules through the hook | Weak: pattern matching can be evaded; the host sandbox is the real boundary |
 | Agent runs a destructive shell command | Command rules through the hook | Weak: pattern matching can be evaded; the host sandbox is the real boundary |
-| Secrets reach the model through Hexward's output | Reversible tokenization ([ADR-0008](decisions/0008-reversible-secret-tokenization.md)) | Best-effort detection |
-| Local-only files reach the model | Never served by Hexward; native reads denied by hooks | Strong through Hexward; depends on hooks for native tools |
+| Secrets reach the model through Hexward's output | Reversible tokenization ([ADR-0024](decisions/0024-session-tagged-secret-tokens.md)) | Best-effort detection |
+| Local-only files reach the model | Never served by Hexward; native reads denied by hooks, also when the daemon is unreachable ([ADR-0025](decisions/0025-native-write-policy.md)) | Strong through Hexward and native read tools on full-support hosts; weak against shell reads such as `cat` |
+| Served hashes let someone confirm guesses about a secret | Keyed hashes for every served anchor, file token, and logbook hash, with the key outside the repository ([ADR-0023](decisions/0023-keyed-line-anchors.md)) | Strong for transcripts and logs; none against a process that can read the key; the evidence export carries git blob ids, which do not have this protection ([ADR-0027](decisions/0027-logbook-store-and-anchors.md)) |
+| A secret token resolves to the wrong secret after a reconnect | Tokens carry a vault tag; unknown tags and numbers are rejected ([ADR-0024](decisions/0024-session-tagged-secret-tokens.md)) | Strong |
+| Agent approves its own change or decides an undo conflict | Decisions only through elicitation, scry, or an interactive terminal with a confirmation code the model never sees ([ADR-0020](decisions/0020-developer-decision-channel.md)) | Strong unless the agent can read the developer's screen or notifications |
+| Agent weakens its own rules by editing configuration or hook settings | Protected paths require approval through Hexward and are denied to native tools ([ADR-0021](decisions/0021-protected-paths.md)) | Strong through Hexward and native tools; shell writes are only announced and logged |
+| A cloned repository runs commands or loosens protections through its committed configuration | Declared commands run only after `hexward trust`; committed layers cannot loosen safety keys ([ADR-0022](decisions/0022-project-trust.md)) | Strong |
 | Prompt injection in repository content steers the agent into a harmful change | Rules, approvals, and review apply regardless of why the agent proposed the change | Moderate: Hexward constrains actions, not intent |
 | Undo overwrites the developer's later edits | Hash check and confirmation before restore ([ADR-0009](decisions/0009-undo-journal.md)) | Strong |
-| Logbook is altered to hide an action | Hash chain; chain hashes carried in the evidence export ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)) | Tamper-evident locally, not tamper-proof; anchoring outside the machine is the job of a provenance tool |
+| Logbook is altered or truncated to hide an action | Hash chain in its own store; chain heads recorded outside the repository; chain hashes carried in the evidence export ([ADR-0027](decisions/0027-logbook-store-and-anchors.md)) | Tamper-evident up to the last recorded head, not tamper-proof; anchoring outside the machine is the job of a provenance tool |
 | Another local process talks to the daemon | IPC endpoint permissions restricted to the user; peer credential check where the platform supports it | Moderate |
 
 ## Out of scope
@@ -45,4 +51,5 @@ It is reviewed at every milestone exit.
 - A compromised developer account or machine.
 - Secrets that detection does not recognize; use `privacy.local` for anything that must never be served.
 - Proving that verification ran or binding results to commits: that is the job of a provenance tool such as TrueNorth MCP ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
-- Verification commands: they are the project's own commands, run with the developer's privileges, exactly as if the developer ran them.
+- Verification commands the developer has trusted ([ADR-0022](decisions/0022-project-trust.md)): they run with the developer's privileges, exactly as if the developer ran them.
+- An agent with an unsandboxed shell: it can read and write anything the developer can, including Hexward's configuration and key. Hexward announces configuration changes it did not make, but only the host's sandbox can prevent them.

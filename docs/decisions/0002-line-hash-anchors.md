@@ -2,7 +2,7 @@
 
 # ADR-0002: Lines are addressed by `LINE:HASH` anchors
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0023](0023-keyed-line-anchors.md)
 
 ## Context
 

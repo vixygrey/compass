@@ -60,7 +60,7 @@ flowchart TB
 
 - **The daemon** ([ADR-0004](decisions/0004-per-repo-daemon.md)) owns all state for one repository: the SQLite store (WAL mode, one writer task, a read pool), every session's ledger, approvals, leases, and the event bus. It starts on demand and exits when idle.
 - **`hexward mcp`** is a thin stdio adapter built on the official Rust MCP SDK (`rmcp`). Each MCP connection is a session.
-- **`hexward hook`** answers the host's pre-tool hook with allow, deny, or ask ([ADR-0007](decisions/0007-enforcement-through-host-hooks.md)).
+- **`hexward hook`** answers the host's pre-tool hook with allow, deny, or ask ([ADR-0025](decisions/0025-native-write-policy.md)).
 - **The library** exposes the same operations to Rust programs, either as a daemon client or in embedded mode.
 - **The gate pipeline** ([ADR-0006](decisions/0006-gate-pipeline.md)) is the only path by which a file changes.
 
@@ -69,12 +69,14 @@ flowchart TB
 | Path | Contents | Committed |
 | :--- | :--- | :--- |
 | `hexward.toml` | Project configuration and rules | yes |
-| `.hexward/state.db` | Index, ledgers, logbook, leases, stats | no |
-| `.hexward/journal/` | Undo points | no |
+| `.hexward/state.db` | Index, ledgers, leases, approvals | no |
+| `.hexward/logbook.db` | The logbook, kept apart so rebuilding the index never touches it ([ADR-0027](decisions/0027-logbook-store-and-anchors.md)) | no |
+| `.hexward/journal/` | Apply journal entries, kept as undo points from M1 ([ADR-0026](decisions/0026-apply-journal-recovery.md)) | no |
 | `.hexward/local.toml` | Personal overrides | no |
 | `.hexward/daemon.lock` | Daemon lock | no |
 | `<config dir>/hexward/config.toml` | User defaults, voice, theme | no |
 | `<config dir>/hexward/packs/` | Installed policy packs | no |
+| `<state dir>/hexward/` | Per-repository hash keys, trust records, and logbook chain heads, outside every repository | no |
 
 `hexward init` adds `.hexward/` to `.gitignore`.
 

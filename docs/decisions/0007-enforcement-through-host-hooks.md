@@ -2,7 +2,7 @@
 
 # ADR-0007: Rules reach native host tools through hooks
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0025](0025-native-write-policy.md)
 
 ## Context
 

@@ -14,7 +14,7 @@ A measurable gain at M0 continues the plan at M1; no gain stops Hexward after M0
 
 The central question.
 Answered by the task suite at the M0 gate and every milestone after it: task completion, edit failure rate, tokens (including cache hits), and wall time, with and without Hexward, on a frontier model and a local model.
-If anchored edits do not beat host-native edits on failure rate, ADR-0002 and the edit tool are revisited before M1.
+If anchored edits do not beat host-native edits on failure rate, ADR-0023 and the edit tool are revisited before M1.
 
 ## Will models use Hexward's tools when native ones exist?
 
