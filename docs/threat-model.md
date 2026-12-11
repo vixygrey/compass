@@ -34,7 +34,7 @@ It is reviewed at every milestone exit.
 | Local-only files reach the model | Never served by Compass; native reads denied by hooks | Strong through Compass; depends on hooks for native tools |
 | Prompt injection in repository content steers the agent into a harmful change | Rules, approvals, and review apply regardless of why the agent proposed the change | Moderate: Compass constrains actions, not intent |
 | Undo overwrites the developer's later edits | Hash check and confirmation before restore ([ADR-0009](decisions/0009-undo-journal.md)) | Strong |
-| Logbook is altered to hide an action | Hash chain; git anchoring from M5 ([ADR-0012](decisions/0012-hash-chained-logbook.md)) | Tamper-evident, not tamper-proof |
+| Logbook is altered to hide an action | Hash chain; chain hashes carried in the evidence export ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)) | Tamper-evident locally, not tamper-proof; anchoring outside the machine is the job of a provenance tool |
 | Another local process talks to the daemon | IPC endpoint permissions restricted to the user; peer credential check where the platform supports it | Moderate |
 
 ## Out of scope

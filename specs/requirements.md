@@ -7,7 +7,7 @@
 This spec defines Compass as a Rust library, MCP server, CLI, and host hook adapters, as described in [VISION.md](../VISION.md), [docs/overview.md](../docs/overview.md), and the decision records in [docs/decisions/](../docs/decisions/).
 It replaces the earlier full-harness spec ([ADR-0001](../docs/decisions/0001-library-and-mcp-server.md)).
 
-Each requirement names the capabilities it implements (F01 to F36 in the overview) and the milestone that delivers it.
+Each requirement names the capabilities it implements (F01 to F37 in the overview) and the milestone that delivers it.
 Milestones M0 to M2 form the Minimum Viable Product (MVP); M3 to M5 complete the Minimum Lovable Product (MLP).
 Where one requirement spans milestones, individual criteria carry their own milestone tag.
 
@@ -25,16 +25,17 @@ User-facing wording follows [docs/experience.md](../docs/experience.md).
 | Configuration, onboarding, voice | 15–17 | M0 |
 | Testing and packaging | 19–20 | all |
 | Rules, pipeline, verification, undo, hooks, approvals | 21–26 | M1 |
-| Privacy and logbook | 27–29 | M2 |
+| Privacy, logbook, and evidence export | 27–29, 41 | M2 |
 | Insight | 30–34 | M3 |
 | Fleet and watch | 35–36 | M4 |
-| Provenance, packs, stats, polish | 37–40 | M5 |
+| Packs, stats, polish | 38–40 | M5 |
+| Retired | 37 | n/a |
 
 ## Glossary
 
 Terms are defined in [docs/glossary.md](../docs/glossary.md).
 Components named in criteria:
-`Daemon`, `Session_Manager`, `MCP_Adapter`, `Store`, `Writer_Task`, `Read_Pool`, `Indexer`, `Index_Validator`, `Outliner`, `Grounding_Service`, `Ref_Graph`, `Grep_Engine`, `Ledger`, `Edit_Engine`, `Pipeline`, `Config_Loader`, `Onboarding`, `Doctor`, `Message_Catalogue`, `Library`, `Benchmark_Harness`, `Rules_Engine`, `Verifier`, `Journal`, `Hook_Adapter`, `Approval_Gate`, `Tokenizer`, `Privacy_Guard`, `Logbook`, `Codemod_Engine`, `Impact_Analyzer`, `Reviewer`, `Diagnostics_Mapper`, `Context_Builder`, `Fleet_Manager`, `Watch`, `Provenance`, `Pack_Manager`, `Stats`.
+`Daemon`, `Session_Manager`, `MCP_Adapter`, `Store`, `Writer_Task`, `Read_Pool`, `Indexer`, `Index_Validator`, `Outliner`, `Grounding_Service`, `Ref_Graph`, `Grep_Engine`, `Ledger`, `Edit_Engine`, `Pipeline`, `Config_Loader`, `Onboarding`, `Doctor`, `Message_Catalogue`, `Library`, `Benchmark_Harness`, `Rules_Engine`, `Verifier`, `Journal`, `Hook_Adapter`, `Approval_Gate`, `Tokenizer`, `Privacy_Guard`, `Logbook`, `Evidence_Exporter`, `Codemod_Engine`, `Impact_Analyzer`, `Reviewer`, `Diagnostics_Mapper`, `Context_Builder`, `Fleet_Manager`, `Watch`, `Pack_Manager`, `Stats`.
 
 ## Requirements
 
@@ -372,13 +373,13 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Verifier SHALL run the verification commands declared in `compass.toml`, each with a name, command, mode (`blocking` or `advisory`), scope (`change` or `commit`), and timeout.
+1. THE Verifier SHALL run the verification commands declared in `compass.toml`, each with a name, command, mode (`blocking` or `advisory`), scope (`change` or `full`), and timeout.
 2. WHEN a change set is applied, THE Verifier SHALL run change-scoped commands and attach their results to the edit result.
 3. WHEN a blocking command fails, THE Verifier SHALL return the failure output, trimmed to a configured size, and by default keep the change.
 4. WHERE `on_blocking_failure = "undo"` is configured, THE Verifier SHALL undo the change set when a blocking command fails and report both.
 5. WHEN the agent calls `verify`, THE Verifier SHALL run the requested scope and return the results.
 6. WHEN a command exceeds its timeout, THE Verifier SHALL terminate its process group and report a timeout.
-7. WHERE a commit-scoped command is declared and the provenance hook is installed (M5), THE Verifier SHALL run it before the commit completes.
+7. WHEN `verify` is called with scope `full`, THE Verifier SHALL run every declared command, including commands whose scope is `full`.
 8. THE Verifier SHALL run commands in the repository root with the Developer's environment, and THE documentation SHALL state that they run with the Developer's privileges.
 
 ### Requirement 24: Undo waypoints (M1)
@@ -462,7 +463,7 @@ Components named in criteria:
 
 **Capabilities:** F25
 
-**User Story:** As a Developer on a regulated team, I want a trustworthy record of what the agent did.
+**User Story:** As a Developer, I want a trustworthy record of what the agent did.
 
 #### Acceptance Criteria
 
@@ -497,7 +498,7 @@ Components named in criteria:
 1. WHEN the agent calls `impact` with a change set or a list of symbols, THE Impact_Analyzer SHALL return the changed symbols, their callers to a configured depth with resolution labels, exported symbols whose signatures change, and affected tests.
 2. THE Impact_Analyzer SHALL identify tests by configured test path patterns and test attributes recognized by the grammar.
 3. THE Impact_Analyzer SHALL treat a test as affected when it reaches a changed symbol through references of any resolution, when its file matches a configured naming convention for a changed file, or when imported coverage data maps it to a changed file.
-4. WHERE the project declares a test selection template, THE Verifier SHALL run only affected tests for change-scoped verification, and the full suite for commit-scoped verification.
+4. WHERE the project declares a test selection template, THE Verifier SHALL run only affected tests for change-scoped verification, and the full suite for full-scope verification.
 5. IF no test selection template is declared, THEN THE Verifier SHALL run the full declared command.
 
 ### Requirement 32: Change review (M3)
@@ -568,19 +569,11 @@ Components named in criteria:
 4. WHEN run with `--plain` or without a terminal, THE Watch SHALL stream the same events as text lines.
 5. THE Watch SHALL use the configured theme and voice and respect `NO_COLOR`, reduced motion, and screen-reader mode.
 
-### Requirement 37: Commit provenance (M5)
+### Requirement 37: Retired
 
-**Capabilities:** F33
-
-**User Story:** As a Developer on a regulated team, I want each commit traceable to what the agent did and which checks passed.
-
-#### Acceptance Criteria
-
-1. WHEN the Developer runs `compass provenance install`, THE Provenance SHALL install a `prepare-commit-msg` git hook that adds `Compass-Change:` trailers for the change sets in the commit and a `Compass-Logbook:` trailer with the chain head.
-2. THE Provenance SHALL determine a commit's change sets by matching staged file hashes against waypoint hashes.
-3. WHEN the Developer runs `compass provenance <commit>`, THE Provenance SHALL list the change sets, rules, approvals, and verification results recorded for that commit.
-4. WHEN the Developer runs `compass logbook verify --against-git`, THE Logbook SHALL check that every chain head named in reachable commit trailers exists in the chain.
-5. THE Provenance hook SHALL NOT block a commit if the Daemon is unavailable, and SHALL note the missing trailer instead.
+Commit provenance (F33) was retired by [ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md).
+Requirement 41 replaces it with an evidence export.
+This number is not reused.
 
 ### Requirement 38: Policy packs (M5)
 
@@ -622,3 +615,18 @@ Components named in criteria:
 2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command.
 3. THE Compass binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
 4. THE Benchmark_Harness SHALL run integration tests on Windows in continuous integration.
+
+### Requirement 41: Evidence export (M2)
+
+**Capabilities:** F37
+
+**User Story:** As a Developer using a provenance tool, I want Compass's record of what happened available in a stable format, so that the tool can include it in its own evidence.
+
+#### Acceptance Criteria
+
+1. WHEN the Developer or a tool runs `compass evidence export`, THE Evidence_Exporter SHALL write logbook entries of the kinds change set applied, undo, rule result, approval request and decision, verification result, and hook decision as JSON Lines matching a published, versioned schema ([ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md)).
+2. EACH exported record SHALL include its logbook sequence number and chain hash.
+3. EACH change set record SHALL include the paths, file hashes before and after, the anchors used with their freshness result (`fresh` or `relocated`), rule results, approval ids, the waypoint id, and the session label.
+4. THE Evidence_Exporter SHALL accept a starting sequence number or time, and WHEN `--follow` is given, SHALL keep streaming new records as they are appended.
+5. THE Evidence_Exporter SHALL NOT export source text or secret values.
+6. THE Evidence_Exporter SHALL change the record schema only with a schema version change documented in the repository.

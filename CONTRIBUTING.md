@@ -26,7 +26,7 @@ When a change touches a decision or a capability, update the source document and
 
 Continuous integration runs markdownlint, a link checker, and traceability scripts that verify:
 
-- every capability F01–F36 appears in at least one requirement;
+- every capability F01–F37 that is not retired appears in at least one requirement;
 - every requirement criterion is covered by at least one task;
 - every correctness property is implemented by a task;
 - no requirement depends on a component introduced in a later milestone.

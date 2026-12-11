@@ -25,7 +25,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 9. Journal-based undo; the index is re-derived (ADR-0009).
 10. Tree-sitter first, references labelled by resolution (ADR-0010).
 11. No model calls, no network client (ADR-0011).
-12. Hash-chained logbook, anchored in git from M5 (ADR-0012).
+12. Hash-chained operational logbook with an evidence export for provenance tools (ADR-0016).
 13. Voice for people, register for models (ADR-0013).
 14. TOML-only configuration (ADR-0014).
 
@@ -46,10 +46,10 @@ Property tests use `proptest`; benchmarks use `criterion`.
 | `compass-mcp` | MCP_Adapter on `rmcp` | M0 |
 | `compass-rules` | Rules_Engine, Verifier, Pack_Manager | M1, M5 |
 | `compass-hooks` | Hook_Adapter per host | M1 |
-| `compass-privacy` | Tokenizer, Privacy_Guard, Logbook | M2 |
+| `compass-privacy` | Tokenizer, Privacy_Guard, Logbook, Evidence_Exporter | M2 |
 | `compass-insight` | Codemod_Engine, Impact_Analyzer, Reviewer, Diagnostics_Mapper, Context_Builder | M3 |
 | `compass-tui` | Watch | M4 |
-| `compass-provenance` | Provenance, Stats | M5 |
+| `compass-stats` | Stats | M5 |
 | `compass` | Public library facade: client and embedded modes | M0 |
 | `compass-cli` | The `compass` binary and all subcommands | M0 |
 | `compass-bench` | Fixture corpus, task suite runner, criterion benches, test-support generators | M0 |
@@ -351,6 +351,18 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Entries are rows in `logbook` with `prev_hash` and `hash = BLAKE3(prev_hash || canonical_json(entry))`.
 - `verify` streams entries in order and recomputes hashes.
 
+### Evidence_Exporter (`compass-privacy`, Requirement 41)
+
+```rust
+pub struct EvidenceRecord { pub schema: u32, pub seq: u64, pub chain_hash: Hash32, pub at: i64,
+                            pub session: String, pub kind: EvidenceKind, pub details: serde_json::Value }
+pub enum EvidenceKind { ChangeSet, Undo, RuleResult, Approval, Verification, HookDecision }
+```
+
+- The exporter is a projection of the logbook: it reads entries in sequence order through the Read_Pool, keeps the exported kinds, and maps each to an `EvidenceRecord`. Nothing is stored twice.
+- `--follow` subscribes to the event bus for new logbook appends after the backlog is written.
+- The JSON Schema for `EvidenceRecord` is generated with `schemars` and published under `docs/schemas/evidence-v<N>.json` when M2 ships.
+
 ### Insight (`compass-insight`, Requirements 30–34)
 
 - **Codemod_Engine:** `ast-grep-core` pattern and rewrite over full-tier files; a preview is a list of `(path, matched ServedLines, replacement)`; apply converts each match into `LineEdit::Replace` with the served anchors.
@@ -369,10 +381,9 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - `ratatui` over `crossterm`, one event channel fed by input, a render tick, and the daemon subscription; display state is a pure fold of events.
 - Plain mode prints one line per event using the Message_Catalogue.
 
-### Provenance and Stats (`compass-provenance`, Requirements 37, 39)
+### Stats (`compass-stats`, Requirement 39)
 
-- The installed `prepare-commit-msg` hook calls `compass provenance trailers`, which matches staged blob hashes to waypoint result hashes and prints trailers.
-- Stats are queries over the logbook.
+- Stats and recaps are queries over the logbook.
 
 ### Pack_Manager (`compass-rules`, Requirement 38)
 
@@ -538,7 +549,6 @@ Principles:
 | Logbook chain broken | Report first broken entry | 29.4 |
 | Codemod preview stale | Reject | 30.4 |
 | Enforced lease conflict | Reject, name holder | 35.3 |
-| Provenance hook without daemon | Commit proceeds, note missing trailer | 37.5 |
 
 ## Testing Strategy
 
@@ -711,7 +721,7 @@ _For any_ proposed change and rule set, reported violations equal a reference ma
 
 ### Property 27: Verification outcomes follow mode and scope
 
-_For any_ command results, a blocking failure is reported and keeps or undoes the change according to configuration, an advisory failure is reported only, commit-scoped commands never run per change, and timeouts are reported.
+_For any_ command results, a blocking failure is reported and keeps or undoes the change according to configuration, an advisory failure is reported only, full-scope commands never run per change, and timeouts are reported.
 
 **Validates:** Requirements 23.2, 23.3, 23.4, 23.6
 
@@ -799,17 +809,21 @@ _For any_ event sequence, the watch display state equals folding the reducer ove
 
 **Validates:** Requirements 36.1
 
-### Property 42: Provenance resolves to the logbook
+### Property 42: Retired
 
-_For any_ commit made with the hook installed, every `Compass-Change` trailer names an applied waypoint whose result hashes match the committed blobs, and the `Compass-Logbook` head exists in the chain.
-
-**Validates:** Requirements 37.1, 37.2, 37.4
+Retired with Requirement 37 by [ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md). This number is not reused.
 
 ### Property 43: Stats agree with the logbook
 
 _For any_ logbook, recap and stats figures equal the corresponding aggregations of logbook entries, and token savings are labelled estimates.
 
 **Validates:** Requirements 39.1, 39.2, 39.5
+
+### Property 44: The evidence export is a faithful projection
+
+_For any_ logbook and starting point, the export equals the logbook entries of the exported kinds after that point, in sequence order, each carrying the entry's sequence number and chain hash, with no source text or secret value in any record.
+
+**Validates:** Requirements 41.1, 41.2, 41.4, 41.5
 
 ## Requirement Coverage
 
@@ -839,9 +853,11 @@ Criteria not covered by a property are covered by example, edge, integration, or
 | 26 | Approval_Gate | M1 |
 | 27, 28 | Tokenizer, Privacy_Guard | M2 |
 | 29 | Logbook | M2 |
+| 41 | Evidence_Exporter | M2 |
 | 30–34 | Insight | M3 |
 | 35 | Fleet_Manager | M4 |
 | 36 | Watch | M4 |
-| 37, 39 | Provenance, Stats | M5 |
+| 37 | Retired | n/a |
+| 39 | Stats | M5 |
 | 38 | Pack_Manager | M5 |
 | 40 | Themes, completions, Windows | M5 |

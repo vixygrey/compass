@@ -12,10 +12,10 @@ Beyond the MLP, features are added only when the benchmark shows a need.
 | :--- | :--- | :--- | :--- |
 | M0 | Keel | v0.1 | F01–F17 |
 | M1 | Rudder | v0.2 | F18–F22 |
-| M2 | Lantern | v0.3, **MVP** | F23–F25 |
+| M2 | Lantern | v0.3, **MVP** | F23–F25, F37 |
 | M3 | Chart | v0.4 | F26–F30 |
 | M4 | Fleet | v0.5 | F31–F32 |
-| M5 | Logbook | v1.0, **MLP** | F33–F36 |
+| M5 | Logbook | v1.0, **MLP** | F34–F36 |
 
 Capability numbers refer to [overview.md](overview.md).
 Platforms: macOS and Linux from M0; Windows from M5.
@@ -52,7 +52,7 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 ## M2 Lantern: privacy and the record. MVP release
 
-**Delivers:** reversible secret tokenization, local-only files, and the hash-chained logbook.
+**Delivers:** reversible secret tokenization, local-only files, the hash-chained logbook, and the evidence export.
 
 **Depends on:** M1.
 
@@ -61,6 +61,7 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 - no detected secret appears in any tool result, and edits near secrets round-trip byte-exactly;
 - `privacy.local` files are never served by Compass and native reads of them are denied on full-support hosts;
 - `compass logbook verify` detects any edited or deleted entry;
+- `compass evidence export` produces records that validate against the published schema and whose chain hashes match the logbook;
 - the MVP documentation, install path, and `doctor` are complete.
 
 **Benchmark gate:** tokenization overhead per tool result, and the MVP task-suite run, published in the repository.
@@ -94,15 +95,14 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 **Benchmark gate:** a two-agent task suite measuring conflicts caught and wasted edits, and watch rendering cost.
 
-## M5 Logbook: provenance and polish. MLP release
+## M5 Logbook: packs, recaps, and polish. MLP release
 
-**Delivers:** commit provenance (trailers and `compass provenance`), policy packs, stats and recaps, themes, shell completions, man pages, and Windows support.
+**Delivers:** policy packs, stats and recaps, themes, shell completions, man pages, and Windows support.
 
 **Depends on:** M2 (logbook), M3, M4.
 
 **Exit criterion:**
 
-- a commit made with the provenance hook can be traced to its change sets, rules, approvals, and verification results;
 - a project can extend a built-in or shared policy pack and see the merged result with `compass config explain`;
 - session recaps and `compass stats` match the logbook;
 - the full CLI works on Windows, including the daemon over named pipes.

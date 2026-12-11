@@ -51,8 +51,8 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Token** (secret token): a placeholder such as `⟦secret:7⟧` that stands for a detected secret within one session ([ADR-0008](decisions/0008-reversible-secret-tokenization.md)).
 - **Vault:** the in-memory, per-session map from tokens to original values.
 - **Local-only file:** a file matched by `privacy.local`, never served by Compass.
-- **Logbook** (`Logbook`): the hash-chained audit record ([ADR-0012](decisions/0012-hash-chained-logbook.md)).
-- **Provenance:** the link from a git commit to the logbook entries for the changes in it.
+- **Logbook** (`Logbook`): the hash-chained operational record of what happened ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)).
+- **Evidence export** (`Evidence_Exporter`): selected logbook entries written as versioned JSON Lines for provenance tools to consume.
 
 ## Insight and fleet (MLP)
 
