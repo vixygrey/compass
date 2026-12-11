@@ -33,8 +33,8 @@ flowchart TB
     subgraph Clients
         MCP[hexward mcp: stdio MCP adapter]
         HOOK[hexward hook: host pre-tool hook]
-        CLI[hexward CLI: init, doctor, bearings, undo, ...]
-        WATCH[hexward watch: live view]
+        CLI[hexward CLI: init, doctor, sight, undo, ...]
+        WATCH[hexward scry: live view]
         LIB[Rust library, client mode]
     end
 
@@ -70,7 +70,7 @@ flowchart TB
 | :--- | :--- | :--- |
 | `hexward.toml` | Project configuration and rules | yes |
 | `.hexward/state.db` | Index, ledgers, logbook, leases, stats | no |
-| `.hexward/journal/` | Undo waypoints | no |
+| `.hexward/journal/` | Undo points | no |
 | `.hexward/local.toml` | Personal overrides | no |
 | `.hexward/daemon.lock` | Daemon lock | no |
 | `<config dir>/hexward/config.toml` | User defaults, voice, theme | no |
@@ -91,7 +91,7 @@ See [roadmap.md](roadmap.md).
 | :--- | :--- | :--- | :--- |
 | F01 | Daemon and sessions | M0 | One daemon per repository, local IPC, per-session ledgers, idle exit |
 | F02 | MCP server | M0 | Tools, server instructions, consistent result envelopes |
-| F03 | Repository charting | M0 | Ignore-aware walk; each file is fully indexed, content-indexed, or tracked by path |
+| F03 | Repository indexing | M0 | Ignore-aware walk; each file is fully indexed, content-indexed, or tracked by path |
 | F04 | Structural index | M0 | Symbols with stable keys, references with resolution labels, imports, file and body hashes |
 | F05 | Freshness | M0 | Check on start, filesystem and git watching, verify on read |
 | F06 | `map` and `outline` | M0 | Repository overview; folded file views with anchors |
@@ -103,12 +103,12 @@ See [roadmap.md](roadmap.md).
 | F12 | Change sets | M0 | Replace, insert, remove, create, delete, and move, all-or-nothing across files |
 | F13 | Symbol-level edits | M0 | Replace a symbol body, insert before or after a symbol |
 | F14 | Layered configuration | M0 | TOML layers with per-key precedence and `explain` |
-| F15 | Onboarding and health | M0 | `init`, `doctor`, `bearings` |
+| F15 | Onboarding and health | M0 | `init`, `doctor`, `sight` |
 | F16 | Voice and output | M0 | Message catalogue, three voices, model register, `--json` everywhere |
 | F17 | Benchmark and test harness | M0 | Task suite with and without Hexward, property tests, fixtures |
 | F18 | Rules engine | M1 | Path rules, structural pattern rules, dependency rules, rewrite limits |
 | F19 | Verification commands | M1 | Project commands, blocking or advisory, after each change or on request; feedback for the agent |
-| F20 | Undo waypoints | M1 | Journal-based undo that never clobbers the developer's edits |
+| F20 | Undo points | M1 | Journal-based undo that never clobbers the developer's edits |
 | F21 | Host hooks and host setup | M1 | `hexward hook`, `hexward init --host`, coexisting with other tools' hooks |
 | F22 | Approvals | M1 | MCP elicitation, hook ask, `hexward approve`, unattended policy |
 | F23 | Secret tokenization | M2 | Reversible per-session tokens, inbound detokenization |
@@ -125,8 +125,8 @@ See [roadmap.md](roadmap.md).
 | F28 | Change review | M3 | `review`: deterministic summary of a change set for agents, approvals, and pull requests |
 | F29 | Edit-ready diagnostics | M3 | Compiler, linter, and test output parsed and mapped to symbols with anchors |
 | F30 | Budgeted context | M3 | `context`: the smallest useful bundle around a target, ranked, within a token budget |
-| F31 | Fleet | M4 | Leases on files and symbols across sessions; conflicts caught before they land |
-| F32 | Watch | M4 | `hexward watch`: a live, themed view of agent activity with one-key approvals |
+| F31 | Leases | M4 | Leases on files and symbols across sessions; conflicts caught before they land |
+| F32 | Watch | M4 | `hexward scry`: a live, themed view of agent activity with one-key approvals |
 | F33 | *Retired* | n/a | Commit provenance, retired by [ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md); replaced by F37 |
 | F34 | Policy packs | M5 | Shareable rule sets with versioning and `extends` |
 | F35 | Stats and recaps | M5 | `hexward stats`, session recaps, a running tally of saves |
@@ -152,7 +152,7 @@ Every result uses one envelope: a status, the payload, anchors for any lines, no
 | `grep` | M0 | Pattern search with anchors |
 | `edit` | M0 | Apply a change set through the gate pipeline |
 | `verify` | M1 | Run verification commands; affected tests only from M3 |
-| `undo` | M1 | Restore the last waypoint, or a named one |
+| `undo` | M1 | Restore the last undo point, or a named one |
 | `apply_pattern` | M3 | Preview or apply a structural codemod |
 | `impact` | M3 | Impact of a change set or a list of symbols |
 | `review` | M3 | Deterministic review of a change set |
@@ -182,4 +182,4 @@ The benchmark ([roadmap.md](roadmap.md)) exists to prove or disprove the first h
 ## 6. Experience
 
 Hexward has a voice and a visual identity, specified in [experience.md](experience.md).
-The short version: warm, crisp, a little nautical for people, terse and structured for models, and never in the way.
+The short version: warm, watchful, and a little witchy for people, terse and structured for models, and never in the way.

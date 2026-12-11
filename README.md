@@ -2,7 +2,7 @@
 
 # Hexward
 
-**Give your agent its bearings.**
+**Every line warded.**
 
 Hexward is a Rust library and MCP server that gives AI coding agents a grounded, safe way to read and change code.
 It plugs into the agent you already use (Claude Code, Codex, OpenCode, or any client that speaks the Model Context Protocol) and adds three things those agents lack:
@@ -16,7 +16,7 @@ Hexward runs locally, ships as one static binary, and never calls a model.
 > **Status: design, not shipped software.**
 > This repository holds the design documents for Hexward.
 > Every capability described here is intended behavior, and every performance figure is a target to be measured, not a result.
-> Work starts with M0 Keel as a benchmark experiment; later milestones wait for the sequencing gate in [docs/roadmap.md](docs/roadmap.md).
+> Work starts with M0 Salt as a benchmark experiment; later milestones wait for the sequencing gate in [docs/roadmap.md](docs/roadmap.md).
 
 ## What it feels like
 
@@ -25,15 +25,15 @@ Setting up a repository:
 ```text
 $ hexward init --host claude-code
 
-  🧭  Taking bearings on ~/src/billing-api
+  ⬡  Casting the circle on ~/src/billing-api
 
-  ✓ 1,284 files charted   rust · typescript · toml · sql
-  ✓ 9,912 symbols indexed  in 3.1s
+  ✓ 1,284 files traced    rust · typescript · toml · sql
+  ✓ 9,912 symbols found    in 3.1s
   ✓ Claude Code hooked up  native edits now route through Hexward
   ✓ hexward.toml written   1 example rule, 1 verification command
 
-  You're set. Start Claude Code here and ask it to find something.
-  Run `hexward watch` in another pane to see what it's doing.
+  The circle is cast. Start Claude Code here and ask it to find something.
+  Run `hexward scry` in another pane to see what it's doing.
 ```
 
 What the agent sees when it asks for an outline (no flourishes, just what it needs):
@@ -54,7 +54,7 @@ hint: read(symbol: "Invoice::apply_discount") to see a body.
 And when something it tried is unsafe:
 
 ```text
-$ hexward watch
+$ hexward scry
   14:02  ⚠ stale edit caught   src/billing/invoice.rs:31
          You changed this line after the agent read it. Your version is safe;
          the agent has been asked to re-read.
@@ -69,7 +69,7 @@ flowchart LR
     HOST -- native tool hooks --> HOOK[hexward hook]
     MCP --> D[(hexward daemon, one per repo)]
     HOOK --> D
-    WATCH[hexward watch] --> D
+    WATCH[hexward scry] --> D
     D --> REPO[Your repository]
     D --> STATE[(.hexward/state.db)]
 ```
@@ -81,8 +81,8 @@ Hexward owns the layer underneath: what the code is, what changed, which edits a
 
 | Release | Milestones | What you get |
 | :--- | :--- | :--- |
-| **MVP** (v0.3) | M0 Keel, M1 Rudder, M2 Lantern | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, a logbook with an evidence export |
-| **MLP** (v1.0) | M3 Chart, M4 Fleet, M5 Logbook | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live watch view, policy packs, stats and recaps |
+| **MVP** (v0.3) | M0 Salt, M1 Ward, M2 Veil | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, a logbook with an evidence export |
+| **MLP** (v1.0) | M3 Augury, M4 Coven, M5 Bloom | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live watch view, policy packs, stats and recaps |
 
 See [docs/roadmap.md](docs/roadmap.md) for exit criteria and benchmark gates.
 

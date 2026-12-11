@@ -28,7 +28,7 @@ Answered per host as adapters are built; the support tier of each host is publis
 
 ## Is MCP elicitation available enough for approvals?
 
-Approvals use MCP elicitation where the client supports it, the hook "ask" decision where the host supports it, and `hexward approve` or `hexward watch` otherwise.
+Approvals use MCP elicitation where the client supports it, the hook "ask" decision where the host supports it, and `hexward approve` or `hexward scry` otherwise.
 Answered in M1 by testing each target host.
 
 ## How good is reference resolution from syntax alone?

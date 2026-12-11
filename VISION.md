@@ -2,7 +2,7 @@
 
 # Hexward Vision
 
-**Give your agent its bearings.**
+**Every line warded.**
 
 ## The North Star
 
@@ -25,7 +25,7 @@ Those are jobs a model cannot do for itself by getting smarter, because they are
 - **Determinism is the durable part.** A model can get better at reasoning; it cannot promise that an edit was checked against the file on disk, or that a rule ran. Hexward is the part that can make promises, so it never calls a model, and every guarantee is written in Rust and tested.
 - **Code is structured data.** An agent should look up a symbol the way a database looks up a row. Structural grounding removes one class of error (invented names and stale views); it does not fix logic errors, and we never claim it does.
 - **Safety has to be visible to be trusted.** A caught stale edit, a rule that held, a secret that never left: Hexward makes these moments visible, because a developer who sees the guardrails working trusts the agent more.
-- **Personality is a feature.** A tool people spend all day beside should be pleasant. Hexward has a voice: warm, crisp, a little nautical, never in the way. Charm never hides information, and it can always be turned down.
+- **Personality is a feature.** A tool people spend all day beside should be pleasant. Hexward has a voice: warm, watchful, a little witchy, never in the way. Charm never hides information, and it can always be turned down.
 - **Two audiences, two registers.** Developers get a friendly, readable experience. Models get terse, structured, token-lean output with recovery hints. Neither is ever served the other's register.
 - **Local by default.** Hexward runs on the developer's machine and sends nothing anywhere. It cannot control what the host agent sends to its model, so it controls what it serves: secrets are tokenized and local-only files are withheld.
 - **Measure, don't assume.** Every claim about saved tokens, fewer failed edits, or faster loops is checked by a benchmark that runs agents with and without Hexward. Features that don't measurably help get cut.
@@ -52,5 +52,5 @@ A change belongs in Hexward if it makes agents measurably better on at least one
 ## The Outcome We Want
 
 A developer runs `hexward init`, keeps using the agent they like, and notices that it stops inventing functions, stops overwriting their edits, gets caught by the rules they wrote, and leaves behind a clear record of what it did.
-They open `hexward watch` in a side pane because it is genuinely nice to look at.
+They open `hexward scry` in a side pane because it is genuinely nice to look at.
 That is the whole product.

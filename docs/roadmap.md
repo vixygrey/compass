@@ -13,7 +13,7 @@ Beyond the MLP, features are added only when the benchmark shows a need.
 Hexward and [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp) share an author, and TrueNorth goes first ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md) defines their separate jobs).
 
 - **Now:** TrueNorth proceeds through its Phase 3 ("Prove"), whose gate is a benchmark showing a clear drop in faked or skipped verification.
-- **Meanwhile:** Hexward work is limited to M0 Keel, run as a benchmark experiment: the grounded editor and the task suite, with and without Hexward.
+- **Meanwhile:** Hexward work is limited to M0 Salt, run as a benchmark experiment: the grounded editor and the task suite, with and without Hexward.
 - **Sequencing gate:** when both TrueNorth's Phase 3 gate and Hexward's M0 benchmark gate have run, their results decide what happens next:
   - if M0 shows a measurable gain, Hexward continues to M1;
   - if it does not, Hexward stops after M0, and the results and the reasons are recorded in [open-questions.md](open-questions.md).
@@ -22,34 +22,34 @@ The milestone plan below is unchanged; this gate decides when, and whether, work
 
 | Milestone | Name | Release | Capabilities |
 | :--- | :--- | :--- | :--- |
-| M0 | Keel | v0.1 | F01–F17 |
-| M1 | Rudder | v0.2 | F18–F22 |
-| M2 | Lantern | v0.3, **MVP** | F23–F25, F37 |
-| M3 | Chart | v0.4 | F26–F30 |
-| M4 | Fleet | v0.5 | F31–F32 |
-| M5 | Logbook | v1.0, **MLP** | F34–F36 |
+| M0 | Salt | v0.1 | F01–F17 |
+| M1 | Ward | v0.2 | F18–F22 |
+| M2 | Veil | v0.3, **MVP** | F23–F25, F37 |
+| M3 | Augury | v0.4 | F26–F30 |
+| M4 | Coven | v0.5 | F31–F32 |
+| M5 | Bloom | v1.0, **MLP** | F34–F36 |
 
 Capability numbers refer to [overview.md](overview.md).
 Platforms: macOS and Linux from M0; Windows from M5.
 
-## M0 Keel: the grounded editor
+## M0 Salt: the grounded editor
 
-**Delivers:** the daemon and MCP server, repository charting, the structural index with stable symbol keys, freshness, the read tools (`map`, `outline`, `read`, `find_symbol`, `refs`, `grep`), `LINE:HASH` anchors and the ledger, change sets and symbol-level edits, layered TOML configuration, `init`, `doctor`, and `bearings`, the message catalogue with all three voices, and the benchmark and test harness.
+**Delivers:** the daemon and MCP server, repository indexing, the structural index with stable symbol keys, freshness, the read tools (`map`, `outline`, `read`, `find_symbol`, `refs`, `grep`), `LINE:HASH` anchors and the ledger, change sets and symbol-level edits, layered TOML configuration, `init`, `doctor`, and `sight`, the message catalogue with all three voices, and the benchmark and test harness.
 
 **Exit criterion:**
 
-- `hexward init` on a fresh repository charts it, writes `hexward.toml`, adds `.hexward/` to `.gitignore`, and ends with a bearings card;
+- `hexward init` on a fresh repository indexes it, writes `hexward.toml`, adds `.hexward/` to `.gitignore`, and ends with a sight card;
 - an MCP client connected through `hexward mcp` can map, outline, read, look up symbols and references, grep, and apply a multi-file change set;
 - an edit against a line changed on disk is rejected (or relocated when exactly one match exists), and duplicate lines are addressable;
 - two MCP clients on the same repository share one daemon;
 - all mandatory properties for M0 pass.
 
 **Benchmark gate:** the first run of the task suite, with and without Hexward, on one frontier model and one local model, recording task completion, edit failure rate, tokens (including cached tokens), and wall time.
-Also: outline token reduction versus full reads, initial charting time, verify-on-read overhead, and IPC latency per call.
+Also: outline token reduction versus full reads, initial indexing time, verify-on-read overhead, and IPC latency per call.
 
-## M1 Rudder: rules that hold
+## M1 Ward: rules that hold
 
-**Delivers:** the rules engine (path rules, structural pattern rules, dependency rules, rewrite limits), verification commands, undo waypoints, `hexward hook` and `hexward init --host` for the first full-support host, and approvals.
+**Delivers:** the rules engine (path rules, structural pattern rules, dependency rules, rewrite limits), verification commands, Undo points, `hexward hook` and `hexward init --host` for the first full-support host, and approvals.
 
 **Depends on:** M0.
 
@@ -62,7 +62,7 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 **Benchmark gate:** rule evaluation latency per change set, hook decision latency, and a task-suite re-run.
 
-## M2 Lantern: privacy and the record. MVP release
+## M2 Veil: privacy and the record. MVP release
 
 **Delivers:** reversible secret tokenization, local-only files, the hash-chained logbook, and the evidence export.
 
@@ -72,13 +72,13 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 - no detected secret appears in any tool result, and edits near secrets round-trip byte-exactly;
 - `privacy.local` files are never served by Hexward and native reads of them are denied on full-support hosts;
-- `hexward logbook verify` detects any edited or deleted entry;
+- `hexward grimoire verify` detects any edited or deleted entry;
 - `hexward evidence export` produces records that validate against the published schema and whose chain hashes match the logbook;
 - the MVP documentation, install path, and `doctor` are complete.
 
 **Benchmark gate:** tokenization overhead per tool result, and the MVP task-suite run, published in the repository.
 
-## M3 Chart: insight
+## M3 Augury: insight
 
 **Delivers:** structural codemods (`apply_pattern`), impact analysis with affected-test selection (`impact`, and `verify` running only affected tests), deterministic change review (`review`), edit-ready diagnostics, and budgeted context (`context`).
 
@@ -86,7 +86,7 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 **Exit criterion:**
 
-- a codemod previews and applies across many files as one change set and undoes as one waypoint;
+- a codemod previews and applies across many files as one change set and undoes as one undo point;
 - `impact` reports changed symbols, callers to a depth, public API changes, and affected tests, and `verify` runs only those tests when the project declares how to select tests;
 - `review` produces the same summary for the agent, approval cards, and a pull request description;
 - compiler and test failures come back with symbols and anchors the agent can edit directly;
@@ -94,20 +94,20 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 **Benchmark gate:** verification time with affected-test selection versus a full run, codemod accuracy on a fixture set, and a task-suite re-run that includes multi-file refactors.
 
-## M4 Fleet: many agents, one view
+## M4 Coven: many agents, one view
 
-**Delivers:** leases across sessions with advisory and enforced modes, and `hexward watch`.
+**Delivers:** leases across sessions with advisory and enforced modes, and `hexward scry`.
 
 **Depends on:** M0 (daemon), M1 (approvals), M3 (review in approval cards).
 
 **Exit criterion:**
 
 - two agents editing the same repository see each other's leases, and in enforced mode a conflicting edit is rejected with the holder named;
-- `hexward watch` shows the feed, moments, fleet, and counters live, handles approvals with one key, and has a plain streaming mode.
+- `hexward scry` shows the feed, moments, coven view, and counters live, handles approvals with one key, and has a plain streaming mode.
 
 **Benchmark gate:** a two-agent task suite measuring conflicts caught and wasted edits, and watch rendering cost.
 
-## M5 Logbook: packs, recaps, and polish. MLP release
+## M5 Bloom: packs, recaps, and polish. MLP release
 
 **Delivers:** policy packs, stats and recaps, themes, shell completions, man pages, and Windows support.
 
@@ -146,7 +146,7 @@ The results and decisions are recorded in [open-questions.md](open-questions.md)
 | Task completion with versus without Hexward | no worse on any task class, better on multi-file edits | M0, re-run every milestone |
 | Verify-on-read overhead | under 1ms per file in a result | M0 |
 | IPC overhead per tool call | under 2ms | M0 |
-| Initial charting | under 10s for 100k lines on the reference machine | M0 |
+| Initial indexing | under 10s for 100k lines on the reference machine | M0 |
 | Hook decision latency | under 20ms | M1 |
 | Affected-test verification versus full suite | substantially faster with no missed failures on the fixture set | M3 |
 

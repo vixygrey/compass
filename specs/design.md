@@ -26,7 +26,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 10. Tree-sitter first, references labelled by resolution (ADR-0010).
 11. No model calls, no network client (ADR-0011).
 12. Hash-chained operational logbook with an evidence export for provenance tools (ADR-0016).
-13. Voice for people, register for models (ADR-0013).
+13. A witchy voice for people, a plain register for models (ADR-0019).
 14. TOML-only configuration (ADR-0014).
 15. Separate jobs from TrueNorth MCP, meeting only at the evidence export and hook coexistence (ADR-0017).
 
@@ -42,7 +42,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 | `hexward-edit` | Ledger, anchors, Edit_Engine, Pipeline, Journal | M0, M1 |
 | `hexward-config` | Config_Loader, schemas, `explain` | M0 |
 | `hexward-voice` | Message_Catalogue, renderers, themes, terminal capability detection | M0, M5 |
-| `hexward-daemon` | Daemon, Session_Manager, IPC server, event bus, Approval_Gate, Fleet_Manager | M0, M1, M4 |
+| `hexward-daemon` | Daemon, Session_Manager, IPC server, event bus, Approval_Gate, Lease_Manager | M0, M1, M4 |
 | `hexward-protocol` | IPC request and response types, tool schemas, envelope | M0 |
 | `hexward-mcp` | MCP_Adapter on `rmcp` | M0 |
 | `hexward-rules` | Rules_Engine, Verifier, Pack_Manager | M1, M5 |
@@ -73,7 +73,7 @@ flowchart LR
     A -- IPC --> D[hexward daemon]
     H -- IPC --> D
     C[hexward CLI] -- IPC --> D
-    W[hexward watch] -- IPC + event subscription --> D
+    W[hexward scry] -- IPC + event subscription --> D
     L[Library client mode] -- IPC --> D
     D --> S[(.hexward/state.db)]
     D --> J[.hexward/journal/]
@@ -122,7 +122,7 @@ pub enum Request {
     Hello { client: ClientKind, label: Option<String>, protocol: u32 },
     Tool { call: ToolCall },                  // map, outline, read, ..., lease
     Hook { host: HostId, event: serde_json::Value },
-    Admin(AdminRequest),                      // bearings, doctor, undo, approve, rules check, logbook, ...
+    Admin(AdminRequest),                      // sight, doctor, undo, approve, rules check, logbook, ...
     Subscribe { filter: EventFilter },        // watch
 }
 
@@ -148,12 +148,12 @@ pub struct Session { id: SessionId, label: Option<String>, client: ClientKind, l
 
 - Startup: take `.hexward/daemon.lock` (holder PID and process start time; a dead holder or reused PID is stale), open the store, run migrations, run the startup scan (Requirement 6.1), bind the endpoint.
 - Clients that find no daemon spawn `hexward daemon --repo <root>` detached and retry the connection with backoff.
-- Idle exit after the configured period with no clients: checkpoint WAL, release the lock, emit a "dropping anchor" message to any log subscriber.
+- Idle exit after the configured period with no clients: checkpoint WAL, release the lock, emit a "circle closed" message to any log subscriber.
 - `Engine` is the shared core used identically by the daemon and the library's embedded mode (Requirement 18.4).
 
 ### Store (`hexward-store`, Requirement 3)
 
-- One writer thread owns a `rusqlite::Connection` and drains an `mpsc` queue in FIFO order; each request is one transaction, and batch requests (a change set apply, a charting unit, a migration) run as one transaction.
+- One writer thread owns a `rusqlite::Connection` and drains an `mpsc` queue in FIFO order; each request is one transaction, and batch requests (a change set apply, an indexing unit, a migration) run as one transaction.
 - The Read_Pool holds read-only connections; all SQLite calls run on blocking threads.
 - Migrations are numbered SQL files embedded in the binary; `schema_meta.version` updates in the same transaction.
 
@@ -166,7 +166,7 @@ pub struct SymbolKey { file: FileId, kind: SymbolKind, qualified_path: String, o
 impl Indexer {
     pub fn classify(&self, path: &Path, head: &[u8], size: u64) -> Tier;
     pub async fn index_file(&self, file: FileId) -> Result<IndexDelta, IndexError>;   // diff, one transaction
-    pub async fn chart(&self, root: &Path, progress: ProgressSink) -> Result<ChartReport, IndexError>;
+    pub async fn index_repo(&self, root: &Path, progress: ProgressSink) -> Result<IndexReport, IndexError>;
 }
 ```
 
@@ -259,18 +259,18 @@ pub enum Source { Default, User(PathBuf), Project(PathBuf), Pack { name: String,
 - Packs merge between defaults-plus-user and project config (Requirement 38).
 - A file watcher reloads configuration; an invalid reload keeps the previous configuration and emits a message.
 
-### Onboarding, Doctor, Bearings (`hexward-cli`, Requirement 16)
+### Onboarding, Doctor, Sight (`hexward-cli`, Requirement 16)
 
-- `init`: detect hosts on `PATH` and in known config locations; create `.hexward/`; append `.hexward/` to `.gitignore` if missing; write `hexward.toml` from a template with only detected languages, a verification command guessed from the project's manifest (shown commented if uncertain), and one example rule; start the daemon and chart with progress; print the bearings card.
+- `init`: detect hosts on `PATH` and in known config locations; create `.hexward/`; append `.hexward/` to `.gitignore` if missing; write `hexward.toml` from a template with only detected languages, a verification command guessed from the project's manifest (shown commented if uncertain), and one example rule; start the daemon and index with progress; print the sight card.
 - `doctor`: an ordered list of checks, each returning `Ok`, `Warn { cause, fix }`, or `Fail { cause, fix, safe_to_apply }`.
-- `bearings`: one `Admin::Bearings` request rendered as a card.
+- `sight`: one `Admin::Sight` request rendered as a card.
 
 ### Message_Catalogue and rendering (`hexward-voice`, Requirement 17)
 
 ```rust
 pub struct Message { pub code: MessageCode, pub facts: Facts, pub severity: Severity }
 pub trait Render { fn render(&self, m: &Message, voice: Voice, caps: TermCaps) -> String; }
-pub enum Voice { Crew, Plain, Quiet }
+pub enum Voice { Familiar, Plain, Quiet }
 ```
 
 - Messages are defined in a catalogue file (TOML) compiled into the binary: per code, the fact fields and a template per voice. A build-time check ensures each voice template references every fact field (Property 30).
@@ -315,9 +315,9 @@ pub enum Severity { Block, Approve, Warn }
 
 ### Journal (`hexward-edit`, Requirement 24)
 
-- One directory per waypoint under `.hexward/journal/<id>/` with original bytes per path (or an absence marker) and a manifest of resulting hashes and inverse non-derived records.
+- One directory per undo point under `.hexward/journal/<id>/` with original bytes per path (or an absence marker) and a manifest of resulting hashes and inverse non-derived records.
 - Undo computes current hashes; any mismatch triggers an approval-style prompt (keep, undo anyway, cancel); unattended requests cancel.
-- Undo itself is applied as a change set through the Pipeline's apply step, producing a new waypoint.
+- Undo itself is applied as a change set through the Pipeline's apply step, producing a new undo point.
 
 ### Hook_Adapter (`hexward-hooks`, Requirement 25)
 
@@ -374,7 +374,7 @@ pub enum EvidenceKind { ChangeSet, Undo, RuleResult, Approval, Verification, Hoo
 - **Diagnostics_Mapper:** parser per format; each diagnostic maps to `(file, line, col)`, the enclosing symbol, and served lines around it.
 - **Context_Builder:** candidate items scored by reference distance, resolution weight, and recency from history; greedy selection by score within the budget estimated with `tiktoken-rs` `cl100k_base`.
 
-### Fleet_Manager (`hexward-daemon`, Requirement 35)
+### Lease_Manager (`hexward-daemon`, Requirement 35)
 
 - Leases are `(session, item, mode, expires_at)` where an item is a file or symbol key; conflicts are a file lease against any lease in that file, or two leases on the same symbol.
 - Activity on an item extends the holder's expiry.
@@ -433,7 +433,7 @@ CREATE TABLE history (file_id INTEGER NOT NULL, commit_id TEXT NOT NULL, at INTE
 CREATE TABLE served_lines (session_label TEXT NOT NULL, file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   entries BLOB NOT NULL, file_token BLOB NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (session_label, file_id));
 
-CREATE TABLE waypoints (id INTEGER PRIMARY KEY, session TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL,
+CREATE TABLE undo points (id INTEGER PRIMARY KEY, session TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL,
   manifest TEXT NOT NULL, undone_by INTEGER);
 
 CREATE TABLE logbook (seq INTEGER PRIMARY KEY, at INTEGER NOT NULL, session TEXT, kind TEXT NOT NULL,
@@ -515,7 +515,7 @@ JSON rendering:
 
 ```json
 { "status": "ok",
-  "payload": { "applied": true, "waypoint": 42, "anchors": { "src/billing/invoice.rs": ["31:77c2", "32:1a0e"] } },
+  "payload": { "applied": true, "undo point": 42, "anchors": { "src/billing/invoice.rs": ["31:77c2", "32:1a0e"] } },
   "notices": [ { "kind": "relocated", "path": "src/billing/invoice.rs", "from": 30, "to": 31 } ],
   "hint": null }
 ```
@@ -616,7 +616,7 @@ _For any_ change set rejected at any gate before apply, the working tree, index,
 
 ### Property 9: The index equals a fresh index
 
-_For any_ starting tree, sequence of change sets, and external modifications, after validation the index equals a fresh charting of the current tree, up to row ids.
+_For any_ starting tree, sequence of change sets, and external modifications, after validation the index equals a fresh indexing of the current tree, up to row ids.
 
 **Validates:** Requirements 4.3, 5.1, 6.1, 6.2
 
@@ -638,7 +638,7 @@ _For any_ generated tree with ignore rules, every non-ignored file is in exactly
 
 **Validates:** Requirements 4.1, 4.2, 4.3
 
-### Property 13: Interrupted charting converges
+### Property 13: Interrupted indexing converges
 
 _For any_ interruption point, the partial index contains only complete per-file units, and resuming yields the same index as an uninterrupted run.
 
@@ -700,7 +700,7 @@ _For any_ tool result, description, or hook message, the text contains no emoji,
 
 ### Property 23: Voices carry the same facts
 
-_For any_ message and fact values, the `crew`, `plain`, and `quiet` renderings each contain every fact marked essential, and every error rendering contains what, why, and next.
+_For any_ message and fact values, the `familiar`, `plain`, and `quiet` renderings each contain every fact marked essential, and every error rendering contains what, why, and next.
 
 **Validates:** Requirements 17.1, 17.2, 17.3
 
@@ -850,7 +850,7 @@ Criteria not covered by a property are covered by example, edge, integration, or
 | 12 | Ledger | M0 |
 | 13, 14, 22 | Edit_Engine and Pipeline | M0, M1 |
 | 15 | Config_Loader | M0 |
-| 16 | Onboarding, Doctor, Bearings | M0 |
+| 16 | Onboarding, Doctor, Sight | M0 |
 | 17 | Message_Catalogue | M0 |
 | 18 | Library | M0 |
 | 19 | Benchmark_Harness | all |
@@ -864,7 +864,7 @@ Criteria not covered by a property are covered by example, edge, integration, or
 | 29 | Logbook | M2 |
 | 41 | Evidence_Exporter | M2 |
 | 30–34 | Insight | M3 |
-| 35 | Fleet_Manager | M4 |
+| 35 | Lease_Manager | M4 |
 | 36 | Watch | M4 |
 | 37 | Retired | n/a |
 | 39 | Stats | M5 |

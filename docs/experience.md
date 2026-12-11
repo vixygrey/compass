@@ -3,12 +3,12 @@
 # The Hexward Experience
 
 This guide is normative.
-Every developer-facing string, layout, and interaction in Hexward follows it, and the requirements cite it ([ADR-0013](decisions/0013-voice-and-personality.md)).
+Every developer-facing string, layout, and interaction in Hexward follows it, and the requirements cite it ([ADR-0019](decisions/0019-witchy-voice.md)).
 
 ## 1. Principles
 
 1. **Helpful first, charming second, never in the way.** Charm that costs the reader time is a bug.
-2. **Make safety visible.** The moments when Hexward protects someone (a stale edit caught, a rule that held, a secret that never left) are the product. Show them, clearly and a little proudly.
+2. **Make safety visible.** The moments when Hexward protects someone (a stale edit caught, a ward that held, a secret that never left) are the product. Show them, clearly and a little proudly.
 3. **Two audiences, two registers.** People get the voice. Models get terse structure. Never mix them.
 4. **Every message answers three questions:** what happened, why, and what to do next.
 5. **Calm by default.** Hexward speaks when something needs attention or is worth celebrating, not to narrate itself.
@@ -18,54 +18,61 @@ Every developer-facing string, layout, and interaction in Hexward follows it, an
 
 ## 2. Personality
 
-Hexward is the calm, competent navigator on the crew.
-It knows where everything is, notices when the chart doesn't match the coastline, and says so plainly.
-It has a dry sense of humor that shows up in small places (a tagline, an idle message, a recap) and disappears when things are serious.
+Hexward is the familiar on your agent's shoulder.
+It knows every line in the repository, notices when what the agent remembers no longer matches what is on disk, and says so plainly.
+It keeps the wards: the rules you set, the secrets you hide, the work you don't want clobbered.
+It has a dry, slightly witchy sense of humor that shows up in small places (a tagline, an idle message, a recap) and goes quiet when something needs your attention.
 
-**Is:** warm, precise, unhurried, quietly confident, a little nautical.
-**Is not:** cute, chatty, sarcastic, apologetic, or pirate-themed. No "arr", no "matey", no emoji confetti.
+**Is:** warm, watchful, precise, unhurried, quietly confident, unapologetically witchy.
+**Is not:** cute, chatty, sarcastic, apologetic, or campy. No cackling, no "mortals", no emoji confetti.
 
-The nautical theme is a light seasoning: a handful of words with plain meanings, a compass-rose mark, and a palette drawn from charts and instruments.
-Every themed word has a plain alias, and help text always gives the plain meaning.
+The witchy theme is part of who Hexward is, not an accident of branding.
+It lives in the `familiar` voice, in command names, in the mark, and in the palettes.
+Identifiers stay plain: configuration keys, MCP tool names, JSON fields, error codes, and component names never use themed words, and every themed command has a plain alias.
+Help text always gives the plain meaning next to the themed word.
 
 ## 3. Voices
 
-The developer chooses a voice with `voice = "crew" | "plain" | "quiet"` in user config, or `--voice` per command.
+The developer chooses a voice with `voice = "familiar" | "plain" | "quiet"` in user config, or `--voice` per command.
 Screen-reader mode (`HEXWARD_SCREEN_READER=1`) selects `plain` and disables animation and box drawing.
 
-| Situation | `crew` (default) | `plain` | `quiet` |
+| Situation | `familiar` (default) | `plain` | `quiet` |
 | :--- | :--- | :--- | :--- |
-| Init finished | `You're set. Start your agent here and ask it to find something.` | `Setup complete. Start your agent in this directory.` | *(nothing; exit code 0)* |
-| Stale edit caught | `⚠ stale edit caught  src/api.rs:31. You changed this line after the agent read it. Your version is safe; the agent has been asked to re-read.` | `Stale edit rejected: src/api.rs:31 changed after the agent read it. Your version was kept. The agent was told to re-read.` | `stale edit rejected src/api.rs:31` |
-| Rule held | `⛨ rule held  no-unsafe-in-network. The agent tried to add an unsafe block in src/network/tcp.rs. Nothing was written.` | `Rule no-unsafe-in-network blocked a change to src/network/tcp.rs. Nothing was written.` | `blocked: no-unsafe-in-network src/network/tcp.rs` |
-| Daemon idle exit | `Dropping anchor. (Hexward daemon stopped after 10 idle minutes.)` | `Hexward daemon stopped after 10 idle minutes.` | *(nothing)* |
-| Undo | `↶ Back to waypoint 41: 3 files restored, index updated.` | `Undid change set 41: 3 files restored.` | `undo 41: 3 files` |
+| Init finished | `The circle is cast. Start your agent here and ask it to find something.` | `Setup complete. Start your agent in this directory.` | *(nothing; exit code 0)* |
+| Stale edit caught | `⚠ stale edit caught  src/api.rs:31. You changed this line after the agent read it. Your version is safe; the agent has been asked to read it again.` | `Stale edit rejected: src/api.rs:31 changed after the agent read it. Your version was kept. The agent was told to re-read.` | `stale edit rejected src/api.rs:31` |
+| Ward held | `⛨ ward held  no-unsafe-in-network. The agent tried to add an unsafe block in src/network/tcp.rs. Nothing was written.` | `Rule no-unsafe-in-network blocked a change to src/network/tcp.rs. Nothing was written.` | `blocked: no-unsafe-in-network src/network/tcp.rs` |
+| Daemon idle exit | `Circle closed. (Hexward daemon stopped after 10 idle minutes.)` | `Hexward daemon stopped after 10 idle minutes.` | *(nothing)* |
+| Undo | `↶ Seal 41 broken: 3 files restored, index updated.` | `Undid change set 41: 3 files restored.` | `undo 41: 3 files` |
 
 ## 4. Vocabulary
 
 | Term | Plain meaning | Used in |
 | :--- | :--- | :--- |
-| bearings | status of Hexward in this repository | `hexward bearings` (alias `status`) |
-| chart / charting | indexing the repository | init and progress text |
-| waypoint | an undo point created by each change set | undo, watch, recaps |
-| logbook | the audit record | `hexward logbook` (alias `audit`) |
-| watch | the live activity view | `hexward watch` |
-| fleet | several agents working in one repository | watch, leases |
+| ward | a rule, or any protection that refuses an unsafe change | rule messages, `ward held` moments |
+| sight | the status of Hexward in this repository | `hexward sight` (alias `status`) |
+| tracing | indexing the repository | init and progress text |
+| seal | an undo point; each applied change set sets one | undo, scry, recaps |
+| grimoire | the logbook, the audit record | `hexward grimoire` (alias `audit`) |
+| scry | the live activity view | `hexward scry` (alias `watch`) |
+| coven | several agents working in one repository | scry, leases |
 | drift | the index or a served view no longer matching the files | notices |
-| dropping anchor | the daemon stopping when idle | daemon messages |
+| casting the circle | setting Hexward up in a repository | `hexward init` |
+| circle closed | the daemon stopping when idle | daemon messages |
 
 Words never used: "magic", "AI-powered", "seamless", "simply", "just".
+Themed words never appear in model-facing text ([section 7](#7-the-model-register)).
 
 ## 5. Visual identity
 
-- **Mark:** a small compass rose, `🧭` where emoji render and `◈` otherwise. Used once per screen at most.
-- **Status glyphs:** `✓` done, `⚠` caught or needs attention, `⛨` rule held, `↶` undo, `⧗` waiting for approval, `✗` failed. Each has an ASCII fallback (`ok`, `!`, `#`, `<`, `~`, `x`).
+- **Mark:** a small hexagon, `⬡`, with the ASCII fallback `<>`. Used once per screen at most.
+- **Status glyphs:** `✓` done, `⚠` caught or needs attention, `⛨` ward held, `↶` undo, `⧗` waiting for approval, `✗` failed. Each has an ASCII fallback (`ok`, `!`, `#`, `<`, `~`, `x`).
 - **Palettes** (theme names, each with light and dark variants):
-  - `chart` (default): ink blue, brass, parchment, signal red;
-  - `night-watch`: deep navy with amber instruments, easy on the eyes;
-  - `signal`: high contrast for accessibility;
+  - `yozakura` (default): midnight ink, night-blossom pink, and lantern gold;
+  - `higanbana`: near-black with spider-lily red, easy on the eyes;
+  - `carmilla`: deep wine and candlelight;
+  - `bone`: high contrast for accessibility;
   - `mono`: no color.
-- **Motion:** one compass-needle spinner that settles when work finishes. It appears only after 300ms of waiting, never on non-interactive output, and never when reduced motion is set.
+- **Motion:** one spinner, a slowly turning hexagon, that settles when work finishes. It appears only after 300ms of waiting, never on non-interactive output, and never when reduced motion is set.
 - **Layout:** cards with a one-line headline, a short body, and a dimmed "next" line. No more than about 72 columns of prose.
 
 ## 6. Surfaces
@@ -75,13 +82,13 @@ Words never used: "magic", "AI-powered", "seamless", "simply", "just".
 A guided first run that ends with something working, not a list of things to do.
 
 - Detects the repository, languages, and installed hosts, and offers to wire up the hosts it finds.
-- Charts the repository with a live count (files, symbols, elapsed) and finishes with a bearings card.
+- Indexes the repository with a live count (files, symbols, elapsed) and finishes with a sight card.
 - Writes a commented `hexward.toml` with only the settings this project needs, plus one example rule.
-- Ends with one suggested next step and, in `crew` voice, a single line of flavour.
+- Ends with one suggested next step and, in `familiar` voice, a single line of flavour.
 
-### `hexward bearings`
+### `hexward sight`
 
-A one-screen status card: index freshness, sessions connected, hooks installed per host, rules loaded, last waypoint, and anything that needs attention.
+A one-screen status card: index freshness, sessions connected, hooks installed per host, rules loaded, last undo point, and anything that needs attention.
 If nothing needs attention it says so in one line.
 
 ### `hexward doctor`
@@ -91,7 +98,7 @@ Checks everything that can be wrong (hooks, permissions, grammars, configuration
 
 ### Approvals
 
-When a change needs the developer's say-so, Hexward shows an approval card wherever the developer is: the host's own prompt (through MCP elicitation or a hook "ask"), `hexward watch`, or a desktop notification that points to `hexward approve`.
+When a change needs the developer's say-so, Hexward shows an approval card wherever the developer is: the host's own prompt (through MCP elicitation or a hook "ask"), `hexward scry`, or a desktop notification that points to `hexward approve`.
 
 ```text
 ⧗ approval needed                                  session claude-2
@@ -101,30 +108,30 @@ When a change needs the developer's say-so, Hexward shows an approval card where
   [y] approve   [n] deny   [d] diff   [r] review       expires in 2:00
 ```
 
-### `hexward watch` (M4)
+### `hexward scry` (M4)
 
-The chart room: a live view the developer keeps in a side pane.
+The scrying glass: a live view the developer keeps in a side pane (alias `hexward watch`).
 
 - **Feed:** one line per meaningful event (reads summarized, edits, rules, approvals, verification) with session colors.
 - **Moments:** safety catches get a short highlighted card that fades to a feed line after a few seconds.
-- **Fleet:** which session holds which leases, shown as a small tree of the repository.
-- **Counters:** edits applied, stale edits caught, rules held, secrets tokenized, and estimated tokens saved this session.
-- **Keys:** `y`/`n` for approvals, `d` diff, `r` review, `u` undo last waypoint (with confirmation), `/` filter, `?` help.
-- `hexward watch --plain` streams the same feed as text lines for logs and screen readers.
+- **Coven:** which session holds which leases, shown as a small tree of the repository.
+- **Counters:** edits applied, stale edits caught, wards held, secrets tokenized, and estimated tokens saved this session.
+- **Keys:** `y`/`n` for approvals, `d` diff, `r` review, `u` break the last seal, that is, undo the last change set (with confirmation), `/` filter, `?` help.
+- `hexward scry --plain` streams the same feed as text lines for logs and screen readers.
 
 ### Session recap (M5)
 
-When a session ends, Hexward writes a short recap to the logbook and shows it in watch and with `hexward recap`:
+When a session ends, Hexward writes a short recap to the logbook and shows it in scry and with `hexward recap`:
 
 ```text
-🧭 Logbook, Thursday 14:52  (claude-2, 41 minutes)
-  23 edits in 9 files · 2 stale edits caught · 1 rule held
+⬡ Grimoire, Thursday 14:52  (claude-2, 41 minutes)
+  23 edits in 9 files · 2 stale edits caught · 1 ward held
   3 secrets kept out of the model's view · ~38k tokens saved (est.)
   Verification: 4 runs, last one green.
-  Calm seas.
+  The wards held.
 ```
 
-The closing line varies with the session ("Calm seas." when everything passed, "Choppy, but we made port." when failures were fixed, nothing when something is still failing).
+The closing line varies with the session ("The wards held." when everything passed, "A restless night, but the circle held." when failures were fixed, nothing when something is still failing).
 
 ### Errors
 
@@ -133,7 +140,7 @@ Every error prints what happened, why, and what to do, with a copyable command w
 ```text
 ✗ Can't start the Hexward daemon
   why   .hexward/daemon.lock is held by process 48211, which is still running
-  next  hexward bearings      (see what that daemon is doing)
+  next  hexward sight         (see what that daemon is doing)
         hexward daemon stop   (stop it)
 ```
 
