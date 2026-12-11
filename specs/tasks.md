@@ -152,11 +152,11 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 17.1, 17.2, 17.3_
   - [ ] 8.3 Implement terminal capability detection, glyph fallbacks, the delayed moon-phase spinner, the default `yozakura` theme, `--json` output, plain command aliases, and seasonal touches
     - _Requirements: 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10_
-  - [ ] 8.4 Implement `hexward cast` with indexing progress and the sight card
+  - [ ] 8.4 Implement `hexward init` with indexing progress and the sight card
     - _Requirements: 4.6, 16.1, 16.2_
-  - [ ] 8.5 Implement `hexward sight`
+  - [ ] 8.5 Implement `hexward status`
     - _Requirements: 16.3_
-  - [ ] 8.6 Implement `hexward commune` and `--fix`
+  - [ ] 8.6 Implement `hexward doctor` and `--fix`
     - _Requirements: 16.4, 16.5_
   - [ ] 8.7 Property test: **Property 20: Configuration precedence per key**
     - _Validates: Requirements 15.1, 15.2, 15.3, 15.4, 38.1, 38.5_ (pack layers are generated as empty until M5)
@@ -183,7 +183,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 8
   - [ ] 10.1 Implement path, pattern (`ast-grep-core`), dependency, rewrite-limit, and command rules with severities
     - _Requirements: 21.1, 21.2, 21.3, 21.4_
-  - [ ] 10.2 Add the rules gate to the Pipeline, `hexward wards check`, and the example rule written by `hexward cast`
+  - [ ] 10.2 Add the rules gate to the Pipeline, `hexward rules check`, and the example rule written by `hexward init`
     - _Requirements: 16.1, 21.5, 21.6, 21.7_
   - [ ] 10.3 Property test: **Property 26: Rules equal a reference matcher and block before apply**
     - _Validates: Requirements 21.2, 21.3, 21.5, 21.6_
@@ -198,7 +198,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 2.2, 23.5, 23.7_
   - [ ] 11.3 Property test: **Property 27: Verification outcomes follow mode and scope**
     - _Validates: Requirements 23.2, 23.3, 23.4, 23.6, 23.11_
-  - [ ] 11.4 Implement `hexward anoint`, trust checks before running declared commands, and trust recorded by `hexward cast`
+  - [ ] 11.4 Implement `hexward trust`, trust checks before running declared commands, and trust recorded by `hexward init`
     - _Requirements: 16.6, 23.9, 23.10_
   - [ ] 11.5 Property test: **Property 48: Untrusted configuration neither runs commands nor loosens safety**
     - _Validates: Requirements 15.6, 23.9, 23.10_
@@ -209,14 +209,14 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 24.1, 24.2, 24.5, 24.6_
   - [ ] 12.2 Implement conflict detection with the keep, undo anyway, or cancel decision and the unattended policy
     - _Requirements: 24.3, 24.4_
-  - [ ] 12.3 Add the `undo` tool and `hexward unbind`, applied through the Pipeline's gates
+  - [ ] 12.3 Add the `undo` tool and `hexward undo`, applied through the Pipeline's gates
     - _Requirements: 2.2, 24.8_
   - [ ] 12.4 Property test: **Property 28: Undo is exact and never clobbers**
     - _Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6, 24.8_
 
 - [ ] 13. Approvals (M1)
   - Depends on: 6, 7, 10
-  - [ ] 13.1 Implement the Approval_Gate: requests, digests, MCP elicitation, desktop notification, pending results, and `hexward bind` and `hexward banish`
+  - [ ] 13.1 Implement the Approval_Gate: requests, digests, MCP elicitation, desktop notification, pending results, and `hexward approve` and `hexward deny`
     - _Requirements: 26.1, 26.2, 26.3, 26.4_
   - [ ] 13.2 Implement the unattended policy, pre-authorized classes, and approval expiry
     - _Requirements: 26.5, 26.6, 26.10_
@@ -231,7 +231,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 10, 13
   - [ ] 14.1 Implement `hexward hook` and the Claude Code adapter at full tier, with timeout fallbacks
     - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7, 25.12, 25.13, 25.14_
-  - [ ] 14.2 Implement `hexward cast --host` with install plans and diffs, coexistence with other tools' hooks, host tiers and hook order in docs and `hexward commune`, and hook, rule, and undo point status in `hexward sight` and `hexward commune`
+  - [ ] 14.2 Implement `hexward init --host` with install plans and diffs, coexistence with other tools' hooks, host tiers and hook order in docs and `hexward doctor`, and hook, rule, and undo point status in `hexward status` and `hexward doctor`
     - _Requirements: 16.3, 16.4, 25.5, 25.6, 25.8, 25.9, 25.10_
   - [ ] 14.3 Property test: **Property 29: Hook decisions equal policy**
     - _Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.12, 28.4, 28.6_ (local-only cases are added in M2)
@@ -276,7 +276,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 13
   - [ ] 18.1 Implement hash-chained entries for every required event, without source text or secrets
     - _Requirements: 15.7, 22.4, 26.7, 29.1, 29.2, 29.3_
-  - [ ] 18.2 Implement `hexward grimoire`, filters, export, and `verify`
+  - [ ] 18.2 Implement `hexward logbook`, filters, export, and `verify`
     - _Requirements: 29.4, 29.5_
   - [ ] 18.3 Property test: **Property 34: The logbook is complete and tamper-evident**
     - _Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.7, 29.8_
@@ -284,12 +284,12 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 41.1, 41.2, 41.3, 41.4, 41.5, 41.6_
   - [ ] 18.5 Property test: **Property 44: The evidence export is a faithful projection**
     - _Validates: Requirements 41.1, 41.2, 41.4, 41.5_
-  - [ ] 18.6 Keep the logbook in its own store, record chain heads outside the repository, and add `hexward grimoire anchor` and head checks in `verify`
+  - [ ] 18.6 Keep the logbook in its own store, record chain heads outside the repository, and add `hexward logbook anchor` and head checks in `verify`
     - _Requirements: 29.4, 29.6, 29.7, 29.8_
 
 - [ ] 19. MVP release (M2)
   - Depends on: 15, 16, 17, 18
-  - [ ] 19.1 Complete MVP documentation: install, host setup, configuration reference, rules cookbook, and `hexward commune` coverage
+  - [ ] 19.1 Complete MVP documentation: install, host setup, configuration reference, rules cookbook, and `hexward doctor` coverage
   - [ ] 19.2 Run the M2 benchmark gate and publish the MVP task-suite results
     - _Requirements: 19.4_
   - [ ] 19.3 Checkpoint: M2 exit criterion in docs/roadmap.md; tag v0.3
@@ -352,7 +352,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 27. Watch (M4)
   - Depends on: 13, 18, 22, 26
-  - [ ] 27.1 Implement `hexward scry`: feed, moments, coven view, counters, approvals, themes, and voices, per docs/experience.md
+  - [ ] 27.1 Implement `hexward watch`: feed, moments, coven view, counters, approvals, themes, and voices, per docs/experience.md
     - _Requirements: 36.1, 36.5_
   - [ ] 27.2 Implement one-key approvals, diff and review views, confirmed undo, and input responsiveness under load
     - _Requirements: 36.2, 36.3_
@@ -377,12 +377,12 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 38.1, 38.2, 38.5_
   - [ ] 30.2 Write the built-in starter packs with heuristic labels
     - _Requirements: 38.3_
-  - [ ] 30.3 Implement `hexward tome add`, `list`, and `show`
+  - [ ] 30.3 Implement `hexward pack add`, `list`, and `show`
     - _Requirements: 38.4_
 
 - [ ] 31. Stats and recaps (M5)
   - Depends on: 18
-  - [ ] 31.1 Implement session recaps with tarot cards and their closing lines, `hexward reading`, and `hexward almanac`, all derived from the logbook
+  - [ ] 31.1 Implement session recaps with tarot cards and their closing lines, `hexward recap`, and `hexward stats`, all derived from the logbook
     - _Requirements: 39.1, 39.2, 39.3, 39.4, 39.5, 39.6_
   - [ ] 31.2 Property test: **Property 43: Stats agree with the logbook**
     - _Validates: Requirements 39.1, 39.2, 39.5_

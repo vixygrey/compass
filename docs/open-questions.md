@@ -24,11 +24,11 @@ Answered at M0 by measuring the share of reads that go through Hexward in the ta
 ## Which hosts can be fully supported?
 
 Full support needs a pre-tool hook that can deny or ask.
-Answered per host as adapters are built; the support tier of each host is published in the README and `hexward commune`.
+Answered per host as adapters are built; the support tier of each host is published in the README and `hexward doctor`.
 
 ## Is MCP elicitation available enough for approvals?
 
-Approvals use MCP elicitation where the client supports it, the hook "ask" decision where the host supports it, and `hexward bind` or `hexward scry` otherwise.
+Approvals use MCP elicitation where the client supports it, the hook "ask" decision where the host supports it, and `hexward approve` or `hexward watch` otherwise.
 Answered in M1 by testing each target host, including each host's MCP tool timeout, which bounds how long an approval can wait before returning a pending result (default 30 seconds).
 
 ## How good is reference resolution from syntax alone?

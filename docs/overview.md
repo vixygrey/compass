@@ -34,7 +34,7 @@ flowchart TB
         MCP[hexward mcp: stdio MCP adapter]
         HOOK[hexward hook: host pre-tool hook]
         CLI[hexward CLI: init, doctor, sight, undo, ...]
-        WATCH[hexward scry: live view]
+        WATCH[hexward watch: live view]
         LIB[Rust library, client mode]
     end
 
@@ -78,7 +78,7 @@ flowchart TB
 | `<config dir>/hexward/packs/` | Installed policy packs | no |
 | `<state dir>/hexward/` | Per-repository hash keys, trust records, and logbook chain heads, outside every repository | no |
 
-`hexward cast` adds `.hexward/` to `.gitignore`.
+`hexward init` adds `.hexward/` to `.gitignore`.
 
 ## 3. Capabilities
 
@@ -105,14 +105,14 @@ See [roadmap.md](roadmap.md).
 | F12 | Change sets | M0 | Replace, insert, remove, create, delete, and move, all-or-nothing across files |
 | F13 | Symbol-level edits | M0 | Replace a symbol body, insert before or after a symbol |
 | F14 | Layered configuration | M0 | TOML layers with per-key precedence and `explain` |
-| F15 | Onboarding and health | M0 | `cast`, `commune`, `sight` |
+| F15 | Onboarding and health | M0 | `init`, `doctor`, `status` |
 | F16 | Voice and output | M0 | Message catalogue, four voices, themed commands with plain aliases, model register, `--json` everywhere |
 | F17 | Benchmark and test harness | M0 | Task suite with and without Hexward, property tests, fixtures |
 | F18 | Rules engine | M1 | Path rules, structural pattern rules, dependency rules, rewrite limits |
 | F19 | Verification commands | M1 | Project commands, blocking or advisory, after each change or on request; feedback for the agent |
 | F20 | Undo points | M1 | Journal-based undo that never clobbers the developer's edits |
-| F21 | Host hooks and host setup | M1 | `hexward hook`, `hexward cast --host`, coexisting with other tools' hooks |
-| F22 | Approvals | M1 | MCP elicitation, hook ask, `hexward bind`, unattended policy |
+| F21 | Host hooks and host setup | M1 | `hexward hook`, `hexward init --host`, coexisting with other tools' hooks |
+| F22 | Approvals | M1 | MCP elicitation, hook ask, `hexward approve`, unattended policy |
 | F23 | Secret tokenization | M2 | Reversible per-session tokens, inbound detokenization |
 | F24 | Local-only files | M2 | `privacy.local` paths are never served |
 | F25 | Logbook | M2 | Hash-chained operational record of changes, checks, approvals, and served content |
@@ -128,10 +128,10 @@ See [roadmap.md](roadmap.md).
 | F29 | Edit-ready diagnostics | M3 | Compiler, linter, and test output parsed and mapped to symbols with anchors |
 | F30 | Budgeted context | M3 | `context`: the smallest useful bundle around a target, ranked, within a token budget |
 | F31 | Leases | M4 | Leases on files and symbols across sessions; conflicts caught before they land |
-| F32 | Watch | M4 | `hexward scry`: a live, themed view of agent activity with one-key approvals |
+| F32 | Watch | M4 | `hexward watch`: a live, themed view of agent activity with one-key approvals |
 | F33 | *Retired* | n/a | Commit provenance, retired by [ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md); replaced by F37 |
 | F34 | Policy packs | M5 | Shareable rule sets with versioning and `extends` |
-| F35 | Stats and recaps | M5 | `hexward almanac`, session recaps, a running tally of saves |
+| F35 | Stats and recaps | M5 | `hexward stats`, session recaps, a running tally of saves |
 | F36 | Polish | M5 | Themes, shell completions, man pages, Windows support |
 
 ### Deliberately out of scope

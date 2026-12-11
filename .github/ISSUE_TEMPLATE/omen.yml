@@ -1,7 +1,7 @@
 name: Omen (bug report)
 description: Something in Hexward behaves wrongly. Security problems go through private vulnerability reporting instead.
 title: "omen: "
-labels: ["omen:bug"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:

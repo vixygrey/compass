@@ -2,7 +2,7 @@
 
 # ADR-0031: Hexward keeps plain names where people act, install, and filter
 
-**Status:** Proposed (amends [ADR-0030](0030-full-occult-identity.md))
+**Status:** Accepted (amends [ADR-0030](0030-full-occult-identity.md))
 **Refs:** [issue #30](https://github.com/vixygrey/hexward-mcp/issues/30)
 
 ## Context
@@ -73,23 +73,32 @@ Errors, approval prompts, protected-path notices, and secret-handling notices co
 The glyphs stay, because each has an ASCII fallback and carries no meaning that the text does not also state.
 The theme stays everywhere a person is informed rather than asked: status, the feed, a catch after it is resolved ("The ward held"), readings, idle messages, and the seasonal touches.
 
-The approval card changes its first line and keeps everything else:
+The approval card changes its first line and the label of its reason, and keeps everything else:
 
 ```text
 ☽ approval needed: approve this change?            session claude-2
+  delete  src/legacy/old_billing.rs   (214 lines, unchanged for 2 years)
+  why     rule "deletes-need-approval"
+  impact  3 references, all inside src/legacy/        [M3+]
+  true name  K7Q2XR   (for `hexward approve`; never shown to the agent)
+  [y] approve   [n] deny   [d] diff   [r] review       expires in 15:00
 ```
 
 The true name keeps its themed label, because it is a value the person reads, not an instruction.
 
-The daemon-conflict error changes its first line:
+The daemon-conflict error changes its first line, and its `next` command takes the plain name:
 
 ```text
 ✗ Can't start the Hexward daemon: another daemon is already running for this repository
+  why   .hexward/daemon.lock is held by process 48211, which is still running
+  next  hexward status        (see what that daemon is doing)
+        hexward daemon stop   (stop it)
 ```
 
 ### Shared rules
 
 AGENTS.md gains an Identity rules section that states the rules Hexward shares with Malefica.
+Malefica's `CONVENTIONS.md` carries the same rule text.
 A change to those rules is made in both repositories together.
 
 ## Consequences
@@ -98,4 +107,10 @@ A change to those rules is made in both repositories together.
 - The themed commands still work, so nothing a person has typed or scripted breaks.
 - The familiar and ritual voices lose their theme in errors and approvals, which are the moments a developer most needs to read quickly.
 - Existing issues keep their labels through the rename, because GitHub renames a label in place.
-- The derived documents change in the same pull request that accepts this record: the README, The Book of Shadows (sections 2, 5, and 9), the glossary, AGENTS.md, CONTRIBUTING.md, and the decision index.
+- Every document that names a command leads with the plain name, so the derived documents change in the same pull request that accepts this record:
+  - the README and VISION;
+  - The Book of Shadows (sections 1, 2, 4, 6, and 9);
+  - the glossary, the overview, the roadmap, the threat model, and the open questions;
+  - the requirements, the design, and the tasks;
+  - AGENTS.md, CONTRIBUTING.md, the issue templates' labels, and the decision index.
+- Command names in the store's error text take their plain names, because those errors tell the developer what to run.

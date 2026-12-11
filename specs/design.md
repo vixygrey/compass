@@ -92,7 +92,7 @@ flowchart LR
     A -- IPC --> D[hexward daemon]
     H -- IPC --> D
     C[hexward CLI] -- IPC --> D
-    W[hexward scry] -- IPC + event subscription --> D
+    W[hexward watch] -- IPC + event subscription --> D
     L[Library client mode] -- IPC --> D
     D --> S[(.hexward/state.db)]
     D --> J[.hexward/journal/]
@@ -290,15 +290,15 @@ pub enum Source { Default, User(PathBuf), Project(PathBuf), Pack { name: String,
 - Parse and validate every file against its `schemars` schema before merging; any failure returns `ConfigError { file, key, reason }` and nothing is applied.
 - Packs merge between defaults-plus-user and project config (Requirement 38).
 - A file watcher reloads configuration; an invalid reload keeps the previous configuration and emits a message.
-- Schema fields carry a `safety` marker. When merging, a value from the project or a pack layer that is looser than the defaults-plus-user value for a safety key is dropped and recorded as `Ignored { key, layer, reason: Loosening }`, which `pact explain` and `commune` show (Requirement 15.6, ADR-0022). Each safety key defines its order (for example `deny` > `ask` > `allow`).
+- Schema fields carry a `safety` marker. When merging, a value from the project or a pack layer that is looser than the defaults-plus-user value for a safety key is dropped and recorded as `Ignored { key, layer, reason: Loosening }`, which `config explain` and `doctor` show (Requirement 15.6, ADR-0022). Each safety key defines its order (for example `deny` > `ask` > `allow`).
 - A reload that changes a safety key, when no approved change set caused it, emits a `SafetyKeyChanged` event and, from M2, a logbook entry (Requirement 15.7).
-- Trust: `hexward anoint` stores `BLAKE3(canonical declared commands)` per repository in `<state dir>/hexward/trust.toml`; the Verifier compares it before running any project or pack command (Requirement 23.9).
+- Trust: `hexward trust` stores `BLAKE3(canonical declared commands)` per repository in `<state dir>/hexward/trust.toml`; the Verifier compares it before running any project or pack command (Requirement 23.9).
 
 ### Onboarding, Doctor, Sight (`hexward-cli`, Requirement 16)
 
-- `cast` (alias `init`): detect hosts on `PATH` and in known config locations; create `.hexward/`; append `.hexward/` to `.gitignore` if missing; write `hexward.toml` from a template with only detected languages, a verification command guessed from the project's manifest (shown commented if uncertain), and one example rule; start the daemon and index with progress; print the sight card.
-- `commune` (alias `doctor`): an ordered list of checks, each returning `Ok`, `Warn { cause, fix }`, or `Fail { cause, fix, safe_to_apply }`.
-- `sight`: one `Admin::Sight` request rendered as a card.
+- `init` (alias `cast`): detect hosts on `PATH` and in known config locations; create `.hexward/`; append `.hexward/` to `.gitignore` if missing; write `hexward.toml` from a template with only detected languages, a verification command guessed from the project's manifest (shown commented if uncertain), and one example rule; start the daemon and index with progress; print the sight card.
+- `doctor` (alias `commune`): an ordered list of checks, each returning `Ok`, `Warn { cause, fix }`, or `Fail { cause, fix, safe_to_apply }`.
+- `status` (alias `sight`): one `Admin::Sight` request rendered as a card.
 
 ### Message_Catalogue and rendering (`hexward-voice`, Requirement 17)
 
@@ -376,14 +376,14 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Fallback without a daemon: the adapter loads configuration files directly (no index needed) and evaluates protected paths and `privacy.local` globs itself (25.4, 28.6, ADR-0025).
 - The daemon serves `Hook` requests as soon as configuration is loaded, before the startup scan completes (25.13).
 - **Coexistence (ADR-0017):** `install` parses the host's existing configuration, treats every entry Hexward did not write as foreign, keeps foreign entries byte-for-byte, inserts Hexward's entries before them for the same events, and writes the file only after the developer confirms the shown plan. Hexward's entries carry a marker so later installs and `doctor` recognize them.
-- `commune` reads each configured host's hook configuration, lists foreign entries per event, and reports whether Hexward's entries come first.
+- `doctor` reads each configured host's hook configuration, lists foreign entries per event, and reports whether Hexward's entries come first.
 
 ### Approval_Gate (`hexward-approvals`, Requirement 26)
 
 - Approval requests have an id, the session, the change set digest, reasons, a rendering (diff, review from M3), and `expires_at` (default 15 minutes after the request, Requirement 26.10). The wait before a pending result defaults to 30 seconds so that hosts with 60-second tool timeouts get a result.
 - Delivery order: MCP elicitation if the client advertised support; otherwise notify watch subscribers, raise a desktop notification where available, and return `Pending { id }` after the wait.
 - Each request has a 6-character confirmation code from a CSPRNG (ADR-0020). It is rendered only by developer-facing renderers (elicitation, scry, notification, CLI prompt); the model register, the logbook, the evidence export, and event streams for non-interactive clients carry only the id.
-- `hexward bind|banish <id>` (and the undo conflict prompt) open the controlling terminal (`/dev/tty`, `CONIN$` on Windows), refuse to run without one, read the code there, and send it to the daemon, which compares it in constant time. Elicitation and scry decisions are accepted on their own channel without a code.
+- `hexward approve|deny <id>` (and the undo conflict prompt) open the controlling terminal (`/dev/tty`, `CONIN$` on Windows), refuse to run without one, read the code there, and send it to the daemon, which compares it in constant time. Elicitation and watch view decisions are accepted on their own channel without a code.
 - A resubmitted change set with `approval_id` must match the stored digest exactly.
 
 ### Tokenizer and Privacy_Guard (`hexward-privacy`, Requirements 27, 28)
@@ -400,7 +400,7 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 ### Logbook (`hexward-logbook`, Requirement 29)
 
 - The logbook is its own database, `.hexward/logbook.db`, opened by the Writer_Task alongside `state.db` (ADR-0027). Appends follow the apply transaction (ADR-0026), because SQLite does not commit atomically across two WAL databases.
-- After each append, the head `(seq, hash)` is written atomically to `<state dir>/hexward/heads/<repo-hash>`; `hexward grimoire anchor` prints it.
+- After each append, the head `(seq, hash)` is written atomically to `<state dir>/hexward/heads/<repo-hash>`; `hexward logbook anchor` prints it.
 - `verify` also accepts `--head <seq>:<hash>`; a chain shorter than, or disagreeing with, any head is reported as tampered.
 - Change set entries store keyed hashes plus the git blob id of each path before and after; the evidence export carries the blob ids (Requirement 29.8, 41.3).
 
@@ -609,10 +609,10 @@ Principles:
 | Codemod preview stale | Reject | 30.4 |
 | Enforced lease conflict | Reject, name holder | 35.3 |
 | Range has no unique relocation offset | Reject as stale | 12.9 |
-| Loosening safety value in a committed layer | Ignore it; report in `pact explain` and `commune` | 15.6 |
+| Loosening safety value in a committed layer | Ignore it; report in `config explain` and `doctor` | 15.6 |
 | Change set touches a protected path | Require approval, or reject for `.hexward/` and `.git/` | 21.8, 21.9 |
 | Apply journal entry left `applying` at start | Roll back; report paths changed since | 22.8 |
-| Untrusted declared command | Skip it; report with a `hexward anoint` hint | 23.9, 23.10 |
+| Untrusted declared command | Skip it; report with a `hexward trust` hint | 23.9, 23.10 |
 | Decision without a developer channel or code | Reject and log | 26.8, 26.9 |
 | Token with unknown tag or number | Reject | 27.10 |
 | Logbook shorter than a recorded head | Report tampering | 29.4 |
