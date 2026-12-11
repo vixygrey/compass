@@ -33,8 +33,8 @@ User-facing wording follows [docs/experience.md](../docs/experience.md).
 
 ## Glossary
 
-Terms are defined in [docs/glossary.md](../docs/glossary.md).
-Components named in criteria:
+Terms are defined in [docs/glossary.md](../docs/glossary.md), which also defines each component below in its Components section.
+Components named in criteria, besides the `CLI`, the Hexward binary, and the Hexward documentation:
 `Daemon`, `Session_Manager`, `MCP_Adapter`, `Store`, `Writer_Task`, `Read_Pool`, `Indexer`, `Index_Validator`, `Outliner`, `Grounding_Service`, `Ref_Graph`, `Grep_Engine`, `Ledger`, `Edit_Engine`, `Pipeline`, `Config_Loader`, `Onboarding`, `Doctor`, `Message_Catalogue`, `Library`, `Benchmark_Harness`, `Rules_Engine`, `Verifier`, `Journal`, `Hook_Adapter`, `Approval_Gate`, `Tokenizer`, `Privacy_Guard`, `Logbook`, `Evidence_Exporter`, `Codemod_Engine`, `Impact_Analyzer`, `Reviewer`, `Diagnostics_Mapper`, `Context_Builder`, `Lease_Manager`, `Watch`, `Pack_Manager`, `Stats`.
 
 ## Requirements
@@ -300,7 +300,7 @@ Components named in criteria:
 4. WHERE `NO_COLOR` is set or output is not a terminal, THE CLI SHALL emit no color, animation, or box drawing.
 5. WHERE `HEXWARD_REDUCED_MOTION` is set, THE CLI SHALL show no animation.
 6. WHERE screen-reader mode is set, THE CLI SHALL use the `plain` voice, words instead of glyphs, and no animation.
-7. THE CLI SHALL accept `--json` on every command and emit output matching a published schema.
+7. THE CLI SHALL accept `--json` on every command that reports a result, and emit output matching a published schema; the protocol commands `mcp`, `hook`, and `daemon` and interactive `scry` are exempt, and `scry --plain` serves scripts instead.
 8. THE CLI SHALL show a progress animation only after 300ms of waiting.
 
 ### Requirement 18: Library API (M0)
@@ -638,7 +638,7 @@ This number is not reused.
 #### Acceptance Criteria
 
 1. WHEN a session ends, THE Stats SHALL write a recap to the logbook with duration, edits, files, stale edits caught, rules held, secrets tokenized, verification results, and estimated tokens saved.
-2. THE Stats SHALL estimate tokens saved as the reference-tokenizer size of full reads of the files served minus the size of what was served, labelled as an estimate.
+2. THE Stats SHALL estimate tokens saved as the reference-tokenizer size of full reads of the files served minus the size of what was served, labelled as an estimate that assumes the agent would otherwise have read each served file in full.
 3. WHEN the Developer runs `hexward recap [session]`, THE Stats SHALL show the recap in the configured voice.
 4. WHEN the Developer runs `hexward stats`, THE Stats SHALL show totals per repository over a chosen period.
 5. THE Stats SHALL compute every figure from the logbook, so that recaps and stats always agree with it.
