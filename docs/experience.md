@@ -114,8 +114,8 @@ Themed names are primary in help and documentation; every plain name works as an
 
 ## 5. Visual identity
 
-- **Mark:** a unicursal hexagram sigil inside a hexagon, with a crescent at its heart ([assets/sigil.svg](assets/sigil.svg)) for the README and the social preview; `⬡` in the terminal, with the ASCII fallback `<>`. Used once per screen at most.
-- **Social preview:** the sigil with the name, tagline, and three promises on a starfield, 1280×640 ([assets/social-preview.svg](assets/social-preview.svg), rendered as [assets/social-preview.png](assets/social-preview.png) and uploaded in the repository settings). The source uses Didot and Baskerville, so render it on a machine that has them, at exactly 1280×640 (for example with headless Chrome: `--headless --window-size=1280,640 --screenshot`), and keep the PNG under 1 MB.
+- **Mark:** a unicursal hexagram sigil inside a hexagon, with a crescent at its heart ([assets/sigil.svg](assets/sigil.svg)), used in the social preview; `⬡` in the terminal, with the ASCII fallback `<>`. Used once per screen at most.
+- **Social preview:** the sigil with the name, tagline, and three promises on a starfield, 1280×640 ([assets/social-preview.svg](assets/social-preview.svg), rendered as [assets/social-preview.png](assets/social-preview.png), uploaded in the repository settings, and shown as the README masthead). The source uses Didot and Baskerville, so render it on a machine that has them, at exactly 1280×640 (for example with headless Chrome: `--headless --window-size=1280,640 --screenshot`), and keep the PNG under 1 MB.
 - **Status glyphs,** only from Unicode blocks that common terminal fonts cover, each with an ASCII fallback:
 
   | Meaning | Glyph | Fallback |
