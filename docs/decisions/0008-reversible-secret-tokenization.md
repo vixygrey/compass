@@ -6,7 +6,7 @@
 
 ## Context
 
-Whatever Compass returns to the agent may be sent to a cloud model by the host.
+Whatever Hexward returns to the agent may be sent to a cloud model by the host.
 One-way redaction would show the model placeholders, and the model would then write those placeholders back into files.
 
 ## Decision
@@ -20,6 +20,6 @@ One-way redaction would show the model placeholders, and the model would then wr
 
 ## Consequences
 
-- The model never sees detected secrets from Compass's tools, and edits round-trip byte-exactly.
+- The model never sees detected secrets from Hexward's tools, and edits round-trip byte-exactly.
 - Detection is best-effort; the docs never claim otherwise. The strong guarantee is for `privacy.local` files, which are never served.
-- Compass cannot control what the host reads through other means; hooks (ADR-0007) close that gap on full-support hosts.
+- Hexward cannot control what the host reads through other means; hooks (ADR-0007) close that gap on full-support hosts.

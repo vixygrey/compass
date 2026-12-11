@@ -8,7 +8,7 @@ A decision changes only through a new record that supersedes it.
 
 | ADR | Decision | Status |
 | :--- | :--- | :--- |
-| [0001](0001-library-and-mcp-server.md) | Compass is a library and MCP server, not an agent harness | Accepted |
+| [0001](0001-library-and-mcp-server.md) | Hexward is a library and MCP server, not an agent harness | Accepted |
 | [0002](0002-line-hash-anchors.md) | Lines are addressed by `LINE:HASH` anchors | Accepted |
 | [0003](0003-stable-symbol-keys.md) | Symbols have stable keys and are updated by diff | Accepted |
 | [0004](0004-per-repo-daemon.md) | One daemon per repository owns all state | Accepted |
@@ -18,10 +18,11 @@ A decision changes only through a new record that supersedes it.
 | [0008](0008-reversible-secret-tokenization.md) | Secrets are tokenized reversibly, per session | Accepted |
 | [0009](0009-undo-journal.md) | Undo uses a file journal; the index is re-derived | Accepted |
 | [0010](0010-tree-sitter-first.md) | Tree-sitter first, language servers as a later enrichment | Accepted |
-| [0011](0011-no-model-calls.md) | Compass never calls a model | Accepted |
+| [0011](0011-no-model-calls.md) | Hexward never calls a model | Accepted |
 | [0012](0012-hash-chained-logbook.md) | The logbook is hash-chained and anchored in git | Superseded by 0016 |
-| [0013](0013-voice-and-personality.md) | Compass has a voice, and models never hear it | Accepted |
+| [0013](0013-voice-and-personality.md) | Hexward has a voice, and models never hear it | Accepted |
 | [0014](0014-toml-only-config.md) | All configuration is TOML | Accepted |
 | [0015](0015-truenorth-separation.md) | TrueNorth MCP is a development tool, not a dependency | Superseded by 0017 |
 | [0016](0016-operational-logbook-and-evidence-export.md) | The logbook is an operational record with an evidence export | Accepted |
-| [0017](0017-compass-and-truenorth-boundary.md) | Compass and TrueNorth have separate jobs and a documented contract | Accepted |
+| [0017](0017-compass-and-truenorth-boundary.md) | Hexward and TrueNorth have separate jobs and a documented contract | Accepted |
+| [0018](0018-hexward-name.md) | The project is named Hexward | Accepted |

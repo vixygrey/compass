@@ -4,7 +4,7 @@
 
 **Status:** Accepted
 **Supersedes:** [ADR-0012](0012-hash-chained-logbook.md)
-**Refs:** [issue #1](https://github.com/vixygrey/compass/issues/1)
+**Refs:** [issue #1](https://github.com/vixygrey/hexward/issues/1)
 
 ## Context
 
@@ -12,21 +12,21 @@ ADR-0012 made the logbook a tamper-evident compliance record, anchored in git th
 On 2026-12-11, TrueNorth MCP refocused as a verification and provenance layer for agent-written code ([TrueNorth ADR-0023](https://github.com/vixygrey/truenorth-mcp/blob/main/specs/adr/0023-verification-and-provenance-focus.md)).
 Its plan includes signed receipts bound to commits and a pull-request evidence check, aimed at the same regulated teams.
 Two provenance systems from one author would confuse those buyers and duplicate work.
-Compass still holds facts no other tool has: which edits were made against a fresh view, which anchors were relocated, which rules ran, and who approved what.
+Hexward still holds facts no other tool has: which edits were made against a fresh view, which anchors were relocated, which rules ran, and who approved what.
 
 ## Decision
 
-- The logbook stays an append-only, hash-chained table, as in ADR-0012, with the same contents and the same rule that it never records source text or secret values. `compass logbook verify` still detects edited or deleted entries.
-- The logbook is Compass's **operational record**. It feeds `compass logbook`, recaps, stats, and the watch view. Compass makes no claim that it is compliance evidence.
-- Compass does **not** add commit trailers, git notes, signed receipts, or pull-request checks. Capability F33 (commit provenance) is retired, and its identifier is not reused.
-- Compass adds an **evidence export** (capability F37, M2): `compass evidence export` writes selected logbook entries as JSON Lines in a published, versioned schema, from a given sequence number or time, either once or as a live stream.
+- The logbook stays an append-only, hash-chained table, as in ADR-0012, with the same contents and the same rule that it never records source text or secret values. `hexward logbook verify` still detects edited or deleted entries.
+- The logbook is Hexward's **operational record**. It feeds `hexward logbook`, recaps, stats, and the watch view. Hexward makes no claim that it is compliance evidence.
+- Hexward does **not** add commit trailers, git notes, signed receipts, or pull-request checks. Capability F33 (commit provenance) is retired, and its identifier is not reused.
+- Hexward adds an **evidence export** (capability F37, M2): `hexward evidence export` writes selected logbook entries as JSON Lines in a published, versioned schema, from a given sequence number or time, either once or as a live stream.
   - Exported kinds: change set applied, undo, rule result, approval request and decision, verification result, hook decision.
   - Each record carries its logbook sequence number and chain hash, so a consumer can verify continuity.
   - Change set records carry paths, file hashes before and after, the anchors used with their freshness result (fresh or relocated), rule results, approval ids, the waypoint id, and the session label.
-- Verification command scopes become `change` (run after each change set) and `full` (run when `verify` is called with scope `full`). Compass's verification is feedback for the agent's loop; it is not evidence. The commit-time scope that depended on the provenance hook is removed.
+- Verification command scopes become `change` (run after each change set) and `full` (run when `verify` is called with scope `full`). Hexward's verification is feedback for the agent's loop; it is not evidence. The commit-time scope that depended on the provenance hook is removed.
 
 ## Consequences
 
-- Provenance tools, TrueNorth first among them, can include Compass's facts in their own evidence without Compass becoming an evidence system.
+- Provenance tools, TrueNorth first among them, can include Hexward's facts in their own evidence without Hexward becoming an evidence system.
 - The logbook's tamper evidence is now local only. That suffices for an operational record, and the threat model says so.
 - The MLP loses F33. M2 gains F37, which is small because it is a projection of the logbook.

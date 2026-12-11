@@ -1,29 +1,29 @@
 <!-- markdownlint-disable MD013 -->
 
-# Compass Overview
+# Hexward Overview
 
 **Category:** grounding and safety layer for AI coding agents
 **Form:** Rust library, MCP server, CLI, and host hook adapters, shipped as one static binary
 **Works with:** any MCP-capable agent host; full enforcement on hosts with pre-tool hooks
-**Audience:** developers and teams using coding agents; teams that need verification evidence pair Compass with TrueNorth MCP
+**Audience:** developers and teams using coding agents; teams that need verification evidence pair Hexward with TrueNorth MCP
 
 > **Status: design, not shipped software.**
 > Everything here is intended behavior.
 > Figures are targets recorded by the benchmark gates in [roadmap.md](roadmap.md).
 
-## 1. What Compass is
+## 1. What Hexward is
 
-Compass sits between a coding agent and a repository.
+Hexward sits between a coding agent and a repository.
 The agent host (Claude Code, Codex, OpenCode, or another MCP client) keeps the model, the conversation, and its own sandbox.
-Compass gives that agent:
+Hexward gives that agent:
 
 - **a structural view of the code:** symbols, references, folded outlines, and a repository map, always checked against the files on disk;
 - **safe editing:** every served line carries a `LINE:HASH` anchor, edits are validated against what the agent actually saw, multi-file changes apply all-or-nothing, and every change can be undone;
-- **rules that hold:** deterministic project rules, verification commands, and approvals, applied to Compass's own tools and, through host hooks, to the host's native tools;
-- **privacy controls:** secrets are tokenized before Compass serves text, and local-only files are never served;
+- **rules that hold:** deterministic project rules, verification commands, and approvals, applied to Hexward's own tools and, through host hooks, to the host's native tools;
+- **privacy controls:** secrets are tokenized before Hexward serves text, and local-only files are never served;
 - **a record:** a hash-chained logbook of what changed, which checks ran, and who approved what.
 
-Compass never calls a model ([ADR-0011](decisions/0011-no-model-calls.md)).
+Hexward never calls a model ([ADR-0011](decisions/0011-no-model-calls.md)).
 Where judgment is needed, it supplies facts and leaves the judgment to the agent or the developer.
 
 ## 2. Architecture
@@ -31,14 +31,14 @@ Where judgment is needed, it supplies facts and leaves the judgment to the agent
 ```mermaid
 flowchart TB
     subgraph Clients
-        MCP[compass mcp: stdio MCP adapter]
-        HOOK[compass hook: host pre-tool hook]
-        CLI[compass CLI: init, doctor, bearings, undo, ...]
-        WATCH[compass watch: live view]
+        MCP[hexward mcp: stdio MCP adapter]
+        HOOK[hexward hook: host pre-tool hook]
+        CLI[hexward CLI: init, doctor, bearings, undo, ...]
+        WATCH[hexward watch: live view]
         LIB[Rust library, client mode]
     end
 
-    subgraph Daemon[compass daemon, one per repository]
+    subgraph Daemon[hexward daemon, one per repository]
         SES[Sessions and served-line ledgers]
         PIPE[Gate pipeline]
         IDX[Indexer and freshness]
@@ -51,7 +51,7 @@ flowchart TB
 
     Clients -- local IPC --> Daemon
     EMB[Rust library, embedded mode] -. same engine in-process .-> PIPE
-    W --> DB[(.compass/state.db)]
+    W --> DB[(.hexward/state.db)]
     R --> DB
     PIPE --> FILES[Working tree]
     IDX --> FILES
@@ -59,8 +59,8 @@ flowchart TB
 ```
 
 - **The daemon** ([ADR-0004](decisions/0004-per-repo-daemon.md)) owns all state for one repository: the SQLite store (WAL mode, one writer task, a read pool), every session's ledger, approvals, leases, and the event bus. It starts on demand and exits when idle.
-- **`compass mcp`** is a thin stdio adapter built on the official Rust MCP SDK (`rmcp`). Each MCP connection is a session.
-- **`compass hook`** answers the host's pre-tool hook with allow, deny, or ask ([ADR-0007](decisions/0007-enforcement-through-host-hooks.md)).
+- **`hexward mcp`** is a thin stdio adapter built on the official Rust MCP SDK (`rmcp`). Each MCP connection is a session.
+- **`hexward hook`** answers the host's pre-tool hook with allow, deny, or ask ([ADR-0007](decisions/0007-enforcement-through-host-hooks.md)).
 - **The library** exposes the same operations to Rust programs, either as a daemon client or in embedded mode.
 - **The gate pipeline** ([ADR-0006](decisions/0006-gate-pipeline.md)) is the only path by which a file changes.
 
@@ -68,15 +68,15 @@ flowchart TB
 
 | Path | Contents | Committed |
 | :--- | :--- | :--- |
-| `compass.toml` | Project configuration and rules | yes |
-| `.compass/state.db` | Index, ledgers, logbook, leases, stats | no |
-| `.compass/journal/` | Undo waypoints | no |
-| `.compass/local.toml` | Personal overrides | no |
-| `.compass/daemon.lock` | Daemon lock | no |
-| `<config dir>/compass/config.toml` | User defaults, voice, theme | no |
-| `<config dir>/compass/packs/` | Installed policy packs | no |
+| `hexward.toml` | Project configuration and rules | yes |
+| `.hexward/state.db` | Index, ledgers, logbook, leases, stats | no |
+| `.hexward/journal/` | Undo waypoints | no |
+| `.hexward/local.toml` | Personal overrides | no |
+| `.hexward/daemon.lock` | Daemon lock | no |
+| `<config dir>/hexward/config.toml` | User defaults, voice, theme | no |
+| `<config dir>/hexward/packs/` | Installed policy packs | no |
 
-`compass init` adds `.compass/` to `.gitignore`.
+`hexward init` adds `.hexward/` to `.gitignore`.
 
 ## 3. Capabilities
 
@@ -105,16 +105,16 @@ See [roadmap.md](roadmap.md).
 | F14 | Layered configuration | M0 | TOML layers with per-key precedence and `explain` |
 | F15 | Onboarding and health | M0 | `init`, `doctor`, `bearings` |
 | F16 | Voice and output | M0 | Message catalogue, three voices, model register, `--json` everywhere |
-| F17 | Benchmark and test harness | M0 | Task suite with and without Compass, property tests, fixtures |
+| F17 | Benchmark and test harness | M0 | Task suite with and without Hexward, property tests, fixtures |
 | F18 | Rules engine | M1 | Path rules, structural pattern rules, dependency rules, rewrite limits |
 | F19 | Verification commands | M1 | Project commands, blocking or advisory, after each change or on request; feedback for the agent |
 | F20 | Undo waypoints | M1 | Journal-based undo that never clobbers the developer's edits |
-| F21 | Host hooks and host setup | M1 | `compass hook`, `compass init --host`, coexisting with other tools' hooks |
-| F22 | Approvals | M1 | MCP elicitation, hook ask, `compass approve`, unattended policy |
+| F21 | Host hooks and host setup | M1 | `hexward hook`, `hexward init --host`, coexisting with other tools' hooks |
+| F22 | Approvals | M1 | MCP elicitation, hook ask, `hexward approve`, unattended policy |
 | F23 | Secret tokenization | M2 | Reversible per-session tokens, inbound detokenization |
 | F24 | Local-only files | M2 | `privacy.local` paths are never served |
 | F25 | Logbook | M2 | Hash-chained operational record of changes, checks, approvals, and served content |
-| F37 | Evidence export | M2 | `compass evidence export`: logbook entries as versioned JSON Lines for provenance tools |
+| F37 | Evidence export | M2 | `hexward evidence export`: logbook entries as versioned JSON Lines for provenance tools |
 
 ### MLP
 
@@ -126,10 +126,10 @@ See [roadmap.md](roadmap.md).
 | F29 | Edit-ready diagnostics | M3 | Compiler, linter, and test output parsed and mapped to symbols with anchors |
 | F30 | Budgeted context | M3 | `context`: the smallest useful bundle around a target, ranked, within a token budget |
 | F31 | Fleet | M4 | Leases on files and symbols across sessions; conflicts caught before they land |
-| F32 | Watch | M4 | `compass watch`: a live, themed view of agent activity with one-key approvals |
+| F32 | Watch | M4 | `hexward watch`: a live, themed view of agent activity with one-key approvals |
 | F33 | *Retired* | n/a | Commit provenance, retired by [ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md); replaced by F37 |
 | F34 | Policy packs | M5 | Shareable rule sets with versioning and `extends` |
-| F35 | Stats and recaps | M5 | `compass stats`, session recaps, a running tally of saves |
+| F35 | Stats and recaps | M5 | `hexward stats`, session recaps, a running tally of saves |
 | F36 | Polish | M5 | Themes, shell completions, man pages, Windows support |
 
 ### Deliberately out of scope
@@ -159,27 +159,27 @@ Every result uses one envelope: a status, the payload, anchors for any lines, no
 | `context` | M3 | Budgeted bundle around a target |
 | `lease` / `release` | M4 | Claim or release files and symbols |
 
-The server's instructions tell the model to prefer Compass's tools for reading and editing tracked files, to use anchors exactly as served, and to read `hint` fields.
+The server's instructions tell the model to prefer Hexward's tools for reading and editing tracked files, to use anchors exactly as served, and to read `hint` fields.
 
-## 5. How Compass compares
+## 5. How Hexward compares
 
 Honest positioning matters more than a feature list.
 
-- **Agent hosts** (Claude Code, Codex, Cursor, OpenCode, and others) own the loop, the model, sandboxing, permissions, compaction, memory, and skills, and are tuned to their makers' models. Compass does not compete with them; it makes each of them better at reading and changing code safely.
-- **Serena**, an MCP toolkit built on language servers, is the closest comparable tool. It offers symbol navigation, symbol-level editing, refactoring, and memory, and is mature and popular. Compass differs in what it guarantees rather than in navigation depth:
+- **Agent hosts** (Claude Code, Codex, Cursor, OpenCode, and others) own the loop, the model, sandboxing, permissions, compaction, memory, and skills, and are tuned to their makers' models. Hexward does not compete with them; it makes each of them better at reading and changing code safely.
+- **Serena**, an MCP toolkit built on language servers, is the closest comparable tool. It offers symbol navigation, symbol-level editing, refactoring, and memory, and is mature and popular. Hexward differs in what it guarantees rather than in navigation depth:
   - edits validated against exactly what the agent saw, with atomic multi-file change sets and undo;
-  - deterministic rules enforced on the host's native tools through hooks, not only on Compass's tools;
+  - deterministic rules enforced on the host's native tools through hooks, not only on Hexward's tools;
   - secret tokenization, local-only files, and a tamper-evident logbook with an evidence export;
   - structural codemods, impact analysis, affected-test selection, and multi-agent leases;
   - a single static binary that works instantly with no language servers, and a deliberate, pleasant user experience.
-- **TrueNorth MCP**, by the same author, is a verification and provenance layer, not a competitor. It proves that a change was test-verified; Compass helps the agent make the change correctly. They meet only at the evidence export and the hook coexistence rules ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
-- **ast-grep** and similar structural search tools inspire F26; Compass wraps that capability in the same anchors, gates, approvals, and undo as every other edit.
+- **TrueNorth MCP**, by the same author, is a verification and provenance layer, not a competitor. It proves that a change was test-verified; Hexward helps the agent make the change correctly. They meet only at the evidence export and the hook coexistence rules ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
+- **ast-grep** and similar structural search tools inspire F26; Hexward wraps that capability in the same anchors, gates, approvals, and undo as every other edit.
 
 The claim is not that any single capability is unique.
-It is that Compass is the one layer that makes any agent's edits grounded, validated, governed, and recorded, and that it is a pleasure to use.
+It is that Hexward is the one layer that makes any agent's edits grounded, validated, governed, and recorded, and that it is a pleasure to use.
 The benchmark ([roadmap.md](roadmap.md)) exists to prove or disprove the first half of that claim.
 
 ## 6. Experience
 
-Compass has a voice and a visual identity, specified in [experience.md](experience.md).
+Hexward has a voice and a visual identity, specified in [experience.md](experience.md).
 The short version: warm, crisp, a little nautical for people, terse and structured for models, and never in the way.

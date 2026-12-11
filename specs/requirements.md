@@ -4,7 +4,7 @@
 
 ## Introduction
 
-This spec defines Compass as a Rust library, MCP server, CLI, and host hook adapters, as described in [VISION.md](../VISION.md), [docs/overview.md](../docs/overview.md), and the decision records in [docs/decisions/](../docs/decisions/).
+This spec defines Hexward as a Rust library, MCP server, CLI, and host hook adapters, as described in [VISION.md](../VISION.md), [docs/overview.md](../docs/overview.md), and the decision records in [docs/decisions/](../docs/decisions/).
 It replaces the earlier full-harness spec ([ADR-0001](../docs/decisions/0001-library-and-mcp-server.md)).
 
 Each requirement names the capabilities it implements (F01 to F37 in the overview) and the milestone that delivers it.
@@ -43,11 +43,11 @@ Components named in criteria:
 
 **Capabilities:** F01
 
-**User Story:** As a Developer, I want one Compass process per repository shared by every agent and tool, so that all of them see the same state.
+**User Story:** As a Developer, I want one Hexward process per repository shared by every agent and tool, so that all of them see the same state.
 
 #### Acceptance Criteria
 
-1. THE Daemon SHALL own all state for exactly one repository, guaranteed by a lock file in `.compass/`.
+1. THE Daemon SHALL own all state for exactly one repository, guaranteed by a lock file in `.hexward/`.
 2. WHEN a client starts and no Daemon is running for its repository, THE client SHALL start one and connect to it.
 3. WHEN a second Daemon starts for a repository whose lock is held by a live process, THE second Daemon SHALL exit and name the holding process.
 4. IF the process recorded in the lock is no longer running, THEN THE Daemon SHALL treat the lock as stale and take it.
@@ -60,13 +60,13 @@ Components named in criteria:
 
 **Capabilities:** F02, F16
 
-**User Story:** As a Developer, I want Compass to appear in my agent as a set of clear tools, so that the agent uses them without special prompting.
+**User Story:** As a Developer, I want Hexward to appear in my agent as a set of clear tools, so that the agent uses them without special prompting.
 
 #### Acceptance Criteria
 
 1. THE MCP_Adapter SHALL serve the MCP protocol over stdio using the `rmcp` crate and forward each tool call to the Daemon.
 2. THE MCP_Adapter SHALL expose the tools `map`, `outline`, `read`, `find_symbol`, `refs`, `grep`, and `edit` in M0, adding `verify` and `undo` in M1, `apply_pattern`, `impact`, `review`, and `context` in M3, and `lease` and `release` in M4.
-3. THE MCP_Adapter SHALL publish server instructions telling the model to use Compass tools for tracked files, to use anchors exactly as served, and to read `hint` fields.
+3. THE MCP_Adapter SHALL publish server instructions telling the model to use Hexward tools for tracked files, to use anchors exactly as served, and to read `hint` fields.
 4. THE MCP_Adapter SHALL return every tool result in one envelope with a status, the payload, any notices, and an optional hint.
 5. WHEN a tool call fails, THE MCP_Adapter SHALL return a typed error code, the cause, and a next action in the model register.
 6. THE MCP_Adapter SHALL publish a schema version, and SHALL change tool names, fields, or error codes only with a schema version change.
@@ -76,11 +76,11 @@ Components named in criteria:
 
 **Capabilities:** F01
 
-**User Story:** As a Developer, I want Compass's state stored safely while many clients use it at once, so that it never corrupts or deadlocks.
+**User Story:** As a Developer, I want Hexward's state stored safely while many clients use it at once, so that it never corrupts or deadlocks.
 
 #### Acceptance Criteria
 
-1. THE Store SHALL keep all structured per-repository state in `.compass/state.db`, an SQLite database in WAL mode accessed with `rusqlite`.
+1. THE Store SHALL keep all structured per-repository state in `.hexward/state.db`, an SQLite database in WAL mode accessed with `rusqlite`.
 2. THE Writer_Task SHALL perform every write, applying requests in submission order.
 3. THE Read_Pool SHALL serve reads through read-only connections that run concurrently with the Writer_Task.
 4. THE Daemon SHALL run blocking SQLite calls off the async runtime.
@@ -92,7 +92,7 @@ Components named in criteria:
 
 **Capabilities:** F03
 
-**User Story:** As a Developer, I want every file in my repository accounted for, so that the agent knows what exists even when Compass can't parse it.
+**User Story:** As a Developer, I want every file in my repository accounted for, so that the agent knows what exists even when Hexward can't parse it.
 
 #### Acceptance Criteria
 
@@ -116,14 +116,14 @@ Components named in criteria:
 3. THE Indexer SHALL record each file's imports.
 4. WHEN a file is re-indexed, THE Indexer SHALL keep the row of every symbol whose key still exists, update its span and body hash, delete rows for keys that no longer exist, and insert rows for new keys.
 5. WHEN a deleted and an inserted symbol in one re-index share a body hash, THE Indexer SHALL record a rename and keep the row.
-6. THE Compass binary SHALL statically link the curated grammar set named in ADR-0010.
+6. THE Hexward binary SHALL statically link the curated grammar set named in ADR-0010.
 7. THE Indexer SHALL mark exported symbols, so that public API changes can be detected.
 
 ### Requirement 6: Freshness (M0)
 
 **Capabilities:** F05
 
-**User Story:** As a Developer, I want every answer to match my files right now, even after branch switches or edits outside Compass.
+**User Story:** As a Developer, I want every answer to match my files right now, even after branch switches or edits outside Hexward.
 
 #### Acceptance Criteria
 
@@ -133,7 +133,7 @@ Components named in criteria:
 4. WHEN any tool is about to return a file's lines, outline, symbols, or references, THE Index_Validator SHALL check that file's size and modification time and re-index it first if they changed.
 5. WHILE a bulk re-validation is running, THE Index_Validator SHALL make a query touching a pending file wait for it, up to a configured timeout, after which the query fails with a typed error.
 6. WHERE a path is configured as having unreliable timestamps, THE Index_Validator SHALL compare file hashes instead.
-7. WHEN a file changes other than through Compass, THE Ledger SHALL drop every session's served lines for that file and THE MCP_Adapter SHALL include a notice naming the file in each affected session's next result.
+7. WHEN a file changes other than through Hexward, THE Ledger SHALL drop every session's served lines for that file and THE MCP_Adapter SHALL include a notice naming the file in each affected session's next result.
 
 ### Requirement 7: Map and outline (M0)
 
@@ -215,7 +215,7 @@ Components named in criteria:
 3. IF an anchor names a line not served to the session, or its prefix does not match the served hash at that line, THEN THE Ledger SHALL reject it with a typed error.
 4. WHEN an edit is validated, THE Edit_Engine SHALL re-hash each target and anchor line on disk and compare it with the served full hash.
 5. IF a re-hashed line does not match, THEN THE Edit_Engine SHALL search within the configured window for exactly one line with the served hash, use it and report the relocation if found, and otherwise reject the edit as stale.
-6. WHEN Compass applies a change set, THE Ledger SHALL remap every session's served lines in each changed file using the applied diff, dropping entries for removed or replaced lines.
+6. WHEN Hexward applies a change set, THE Ledger SHALL remap every session's served lines in each changed file using the applied diff, dropping entries for removed or replaced lines.
 7. THE Ledger SHALL decide line identity by line position and full hash together, never by prefix alone.
 
 ### Requirement 13: Change sets (M0)
@@ -254,9 +254,9 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Config_Loader SHALL read only TOML, in the layers built-in defaults, user config, `compass.toml`, `.compass/local.toml`, and `COMPASS_*` environment variables, lowest to highest ([ADR-0014](../docs/decisions/0014-toml-only-config.md)).
+1. THE Config_Loader SHALL read only TOML, in the layers built-in defaults, user config, `hexward.toml`, `.hexward/local.toml`, and `HEXWARD_*` environment variables, lowest to highest ([ADR-0014](../docs/decisions/0014-toml-only-config.md)).
 2. THE Config_Loader SHALL apply precedence per key.
-3. WHEN the Developer runs `compass config explain <key>`, THE Config_Loader SHALL report the value and the layer and file that supplied it.
+3. WHEN the Developer runs `hexward config explain <key>`, THE Config_Loader SHALL report the value and the layer and file that supplied it.
 4. IF any configuration file fails to parse or validate against its schema, THEN THE Config_Loader SHALL report the file, the key, and the reason, and SHALL NOT apply any part of the configuration.
 5. WHEN configuration files change while the Daemon runs, THE Daemon SHALL reload them and apply the result only if it is valid.
 
@@ -268,17 +268,17 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `compass init`, THE Onboarding SHALL create `.compass/`, add it to `.gitignore`, write a commented `compass.toml` containing only settings the project needs and one example rule, chart the repository, and finish with a bearings card.
-2. WHEN `compass init` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
-3. WHEN the Developer runs `compass bearings`, THE Daemon SHALL report index freshness, connected sessions, host hook status, loaded rules, the last waypoint, and items needing attention.
-4. WHEN the Developer runs `compass doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, hooks, and git, and report each problem with its cause and an exact fix.
-5. WHEN the Developer runs `compass doctor --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
+1. WHEN the Developer runs `hexward init`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and one example rule, chart the repository, and finish with a bearings card.
+2. WHEN `hexward init` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
+3. WHEN the Developer runs `hexward bearings`, THE Daemon SHALL report index freshness, connected sessions, host hook status, loaded rules, the last waypoint, and items needing attention.
+4. WHEN the Developer runs `hexward doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, hooks, and git, and report each problem with its cause and an exact fix.
+5. WHEN the Developer runs `hexward doctor --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
 
 ### Requirement 17: Voice and output (M0)
 
 **Capabilities:** F16
 
-**User Story:** As a Developer, I want Compass to be pleasant to read and easy to script, so that it's both enjoyable and practical.
+**User Story:** As a Developer, I want Hexward to be pleasant to read and easy to script, so that it's both enjoyable and practical.
 
 #### Acceptance Criteria
 
@@ -286,7 +286,7 @@ Components named in criteria:
 2. THE Message_Catalogue SHALL render the same facts in every voice.
 3. EVERY error message SHALL state what happened, why, and what to do next.
 4. WHERE `NO_COLOR` is set or output is not a terminal, THE CLI SHALL emit no color, animation, or box drawing.
-5. WHERE `COMPASS_REDUCED_MOTION` is set, THE CLI SHALL show no animation.
+5. WHERE `HEXWARD_REDUCED_MOTION` is set, THE CLI SHALL show no animation.
 6. WHERE screen-reader mode is set, THE CLI SHALL use the `plain` voice, words instead of glyphs, and no animation.
 7. THE CLI SHALL accept `--json` on every command and emit output matching a published schema.
 8. THE CLI SHALL show a progress animation only after 300ms of waiting.
@@ -308,13 +308,13 @@ Components named in criteria:
 
 **Capabilities:** F17
 
-**User Story:** As a maintainer, I want every guarantee tested and every claim measured, so that Compass earns trust with evidence.
+**User Story:** As a maintainer, I want every guarantee tested and every claim measured, so that Hexward earns trust with evidence.
 
 #### Acceptance Criteria
 
 1. THE Benchmark_Harness SHALL implement every correctness property in the design with `proptest`, at least 256 cases each.
 2. THE Benchmark_Harness SHALL include a versioned multi-language fixture corpus.
-3. THE Benchmark_Harness SHALL include a task suite of representative coding tasks with automatic checks, run through a host with and without Compass, recording task completion, edit failure rate, input, output, and cached tokens, and wall time.
+3. THE Benchmark_Harness SHALL include a task suite of representative coding tasks with automatic checks, run through a host with and without Hexward, recording task completion, edit failure rate, input, output, and cached tokens, and wall time.
 4. WHEN a milestone reaches its exit, THE Benchmark_Harness SHALL run that milestone's gate and record results against the targets in the roadmap.
 5. THE Benchmark_Harness SHALL run unit and property tests on every supported platform in continuous integration.
 6. THE Benchmark_Harness SHALL include integration tests against real git repositories and, where available, real hosts.
@@ -327,12 +327,12 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Compass binary SHALL provide the daemon, MCP adapter, hook adapters, CLI, and watch view as subcommands of one executable.
-2. THE Compass binary SHALL run with no runtime dependency beyond the operating system, reading git data directly with `gitoxide`; only `compass pack add` from a git URL uses the system `git` command.
-3. THE Compass binary SHALL require a C toolchain only at build time.
-4. THE Compass binary SHALL NOT contain a model client, inference code, or network client ([ADR-0011](../docs/decisions/0011-no-model-calls.md)).
-5. THE Compass binary SHALL build for macOS and Linux from M0 and for Windows from M5.
-6. THE Compass binary SHALL NOT link TrueNorth MCP ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
+1. THE Hexward binary SHALL provide the daemon, MCP adapter, hook adapters, CLI, and watch view as subcommands of one executable.
+2. THE Hexward binary SHALL run with no runtime dependency beyond the operating system, reading git data directly with `gitoxide`; only `hexward pack add` from a git URL uses the system `git` command.
+3. THE Hexward binary SHALL require a C toolchain only at build time.
+4. THE Hexward binary SHALL NOT contain a model client, inference code, or network client ([ADR-0011](../docs/decisions/0011-no-model-calls.md)).
+5. THE Hexward binary SHALL build for macOS and Linux from M0 and for Windows from M5.
+6. THE Hexward binary SHALL NOT link TrueNorth MCP ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
 ### Requirement 21: Rules engine (M1)
 
@@ -342,13 +342,13 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Rules_Engine SHALL load rules from `compass.toml` and any extended policy packs.
+1. THE Rules_Engine SHALL load rules from `hexward.toml` and any extended policy packs.
 2. THE Rules_Engine SHALL support path rules (deny, require approval, or allow edits to matching paths), pattern rules (structural code patterns forbidden or flagged in matching paths), dependency rules (new entries in recognized manifests denied, flagged, or requiring approval), rewrite limits (a maximum fraction and count of a file's lines changed in one change set), and command rules (shell command patterns for hooks).
 3. THE Rules_Engine SHALL evaluate rules on the proposed post-change content without calling a model.
 4. EACH rule SHALL have a severity of `block`, `approve`, or `warn`.
 5. WHEN a `block` rule matches, THE Pipeline SHALL reject the change set before the commit point and return each violation with the rule id, path, anchor, and message.
 6. WHEN a `warn` rule matches, THE Pipeline SHALL apply the change set and include the warning in the result.
-7. WHEN the Developer runs `compass rules check [paths]`, THE Rules_Engine SHALL evaluate rules against the current files and report violations without changing anything.
+7. WHEN the Developer runs `hexward rules check [paths]`, THE Rules_Engine SHALL evaluate rules against the current files and report violations without changing anything.
 
 ### Requirement 22: Gate pipeline (M0, M1)
 
@@ -363,7 +363,7 @@ Components named in criteria:
 3. IF any step before apply fails, THEN THE Pipeline SHALL return a typed error and leave files, index, and ledgers unchanged.
 4. THE Pipeline SHALL perform the apply step as one Writer_Task transaction covering files, index, ledger remapping, journal, and logbook.
 5. IF writing any file fails during apply, THEN THE Pipeline SHALL restore every file it already wrote in that change set and roll back the transaction.
-6. THE Pipeline SHALL be the only path by which Compass changes a file.
+6. THE Pipeline SHALL be the only path by which Hexward changes a file.
 
 ### Requirement 23: Verification commands (M1)
 
@@ -373,7 +373,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Verifier SHALL run the verification commands declared in `compass.toml`, each with a name, command, mode (`blocking` or `advisory`), scope (`change` or `full`), and timeout.
+1. THE Verifier SHALL run the verification commands declared in `hexward.toml`, each with a name, command, mode (`blocking` or `advisory`), scope (`change` or `full`), and timeout.
 2. WHEN a change set is applied, THE Verifier SHALL run change-scoped commands and attach their results to the edit result.
 3. WHEN a blocking command fails, THE Verifier SHALL return the failure output, trimmed to a configured size, and by default keep the change.
 4. WHERE `on_blocking_failure = "undo"` is configured, THE Verifier SHALL undo the change set when a blocking command fails and report both.
@@ -391,7 +391,7 @@ Components named in criteria:
 #### Acceptance Criteria
 
 1. WHEN a change set is applied, THE Journal SHALL record a waypoint with the original contents or absence of every touched path and the resulting file hashes ([ADR-0009](../docs/decisions/0009-undo-journal.md)).
-2. WHEN `undo` is called by the agent or `compass undo` by the Developer, THE Journal SHALL restore the most recent waypoint, or the one named, and re-index the touched files.
+2. WHEN `undo` is called by the agent or `hexward undo` by the Developer, THE Journal SHALL restore the most recent waypoint, or the one named, and re-index the touched files.
 3. IF a file in the waypoint has changed since the change set was applied, THEN THE Journal SHALL ask the Developer to keep their version, undo anyway, or cancel, and SHALL NOT overwrite the file without that decision.
 4. WHEN an undo is requested without a Developer present, THE Journal SHALL apply the unattended policy and cancel on conflict.
 5. THE Journal SHALL keep waypoints within the configured window (default 50 waypoints or 7 days) and report when a requested waypoint has expired.
@@ -401,20 +401,20 @@ Components named in criteria:
 
 **Capabilities:** F21
 
-**User Story:** As a Developer, I want my agent's built-in tools held to the same rules, so that Compass can't be bypassed.
+**User Story:** As a Developer, I want my agent's built-in tools held to the same rules, so that Hexward can't be bypassed.
 
 #### Acceptance Criteria
 
-1. WHEN the host calls `compass hook --host <name>`, THE Hook_Adapter SHALL parse the host's event, obtain a decision from the Daemon, and reply in the host's format with allow, deny with a message, or ask ([ADR-0007](../docs/decisions/0007-enforcement-through-host-hooks.md)).
-2. WHEN a native tool would edit a tracked file and `hooks.native_edits` is `deny` (the default), THE Hook_Adapter SHALL deny it with a message pointing to the Compass `edit` tool.
+1. WHEN the host calls `hexward hook --host <name>`, THE Hook_Adapter SHALL parse the host's event, obtain a decision from the Daemon, and reply in the host's format with allow, deny with a message, or ask ([ADR-0007](../docs/decisions/0007-enforcement-through-host-hooks.md)).
+2. WHEN a native tool would edit a tracked file and `hooks.native_edits` is `deny` (the default), THE Hook_Adapter SHALL deny it with a message pointing to the Hexward `edit` tool.
 3. WHEN a native tool would run a shell command, THE Hook_Adapter SHALL evaluate command rules and return their decision.
 4. IF the Daemon cannot be reached within the hook timeout, THEN THE Hook_Adapter SHALL apply the configured fallback (`deny` by default for edits and `allow` for reads) and log the event.
-5. WHEN the Developer runs `compass init --host <name>`, THE Onboarding SHALL write that host's hook and permission configuration and show a diff of any file it changes.
-6. THE Compass documentation and `compass doctor` SHALL report each supported host's tier: full, partial, or advisory.
+5. WHEN the Developer runs `hexward init --host <name>`, THE Onboarding SHALL write that host's hook and permission configuration and show a diff of any file it changes.
+6. THE Hexward documentation and `hexward doctor` SHALL report each supported host's tier: full, partial, or advisory.
 7. THE Hook_Adapter SHALL support Claude Code at full tier in M1.
-8. WHEN `compass init --host <name>` writes hook configuration that already contains other tools' hook entries, THE Onboarding SHALL keep those entries byte-for-byte, add Compass's entries ahead of them for the same events, and show the resulting order ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
+8. WHEN `hexward init --host <name>` writes hook configuration that already contains other tools' hook entries, THE Onboarding SHALL keep those entries byte-for-byte, add Hexward's entries ahead of them for the same events, and show the resulting order ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
 9. THE Hook_Adapter SHALL return only its own decision and SHALL NOT read or override other tools' hook decisions.
-10. WHEN `compass doctor` runs, THE Doctor SHALL list other tools' hook entries for each configured host and report whether Compass's entries come first.
+10. WHEN `hexward doctor` runs, THE Doctor SHALL list other tools' hook entries for each configured host and report whether Hexward's entries come first.
 
 ### Requirement 26: Approvals (M1)
 
@@ -424,10 +424,10 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `compass watch` (M4), a desktop notification where available, and the edit result.
+1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `hexward watch` (M4), a desktop notification where available, and the edit result.
 2. THE Approval_Gate SHALL present the operation, paths, the rules that required approval, and a diff or review summary (M3).
 3. WHILE an approval is pending, THE Approval_Gate SHALL hold the change set unapplied for up to the configured wait (default 120 seconds) and then return a pending result with an approval id.
-4. WHEN the Developer runs `compass approve <id>` or `compass deny <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
+4. WHEN the Developer runs `hexward approve <id>` or `hexward deny <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
 5. WHERE no Developer can answer (no interactive client and `approvals.unattended = "deny"`, the default), THE Approval_Gate SHALL deny the change set.
 6. WHERE configuration pre-authorizes an operation class for unattended runs, THE Approval_Gate SHALL approve that class without asking and record it.
 7. THE Approval_Gate SHALL record every request and decision in the logbook (M2).
@@ -473,8 +473,8 @@ Components named in criteria:
 1. THE Logbook SHALL append an entry for every applied change set, undo, rule violation, approval request and decision, verification run, hook decision, and session start and end ([ADR-0012](../docs/decisions/0012-hash-chained-logbook.md)).
 2. EACH entry SHALL include a timestamp, session, kind, structured details, and the hash of the previous entry.
 3. THE Logbook SHALL record served-content summaries per session (paths, byte counts, tokens issued, withheld files) and SHALL NOT record source text or secret values.
-4. WHEN the Developer runs `compass logbook verify`, THE Logbook SHALL recompute the chain and report the first entry where it breaks, if any.
-5. WHEN the Developer runs `compass logbook` (alias `audit`) with filters, THE Logbook SHALL list matching entries, and with `--export` write them as JSON Lines.
+4. WHEN the Developer runs `hexward logbook verify`, THE Logbook SHALL recompute the chain and report the first entry where it breaks, if any.
+5. WHEN the Developer runs `hexward logbook` (alias `audit`) with filters, THE Logbook SHALL list matching entries, and with `--export` write them as JSON Lines.
 
 ### Requirement 30: Structural codemods (M3)
 
@@ -514,7 +514,7 @@ Components named in criteria:
 
 1. WHEN the agent calls `review` with a change set or a waypoint range, THE Reviewer SHALL return symbols added, changed, removed, and renamed; public API signature changes; dependency changes; rules evaluated with results; and verification results.
 2. THE Reviewer SHALL produce its summary deterministically from the index, journal, and logbook, without calling a model.
-3. THE Reviewer SHALL render the summary as structured data for the agent, as an approval card section, and as Markdown with `compass review --markdown` for pull request descriptions.
+3. THE Reviewer SHALL render the summary as structured data for the agent, as an approval card section, and as Markdown with `hexward review --markdown` for pull request descriptions.
 4. THE Reviewer SHALL attach a review to every edit result when `annotate.review` is enabled.
 
 ### Requirement 33: Edit-ready diagnostics (M3)
@@ -566,7 +566,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `compass watch`, THE Watch SHALL show a live feed of events, highlighted moments for safety catches, the fleet view, session counters, and pending approvals, following the experience guide.
+1. WHEN the Developer runs `hexward watch`, THE Watch SHALL show a live feed of events, highlighted moments for safety catches, the fleet view, session counters, and pending approvals, following the experience guide.
 2. THE Watch SHALL let the Developer approve or deny the selected approval with one key, view its diff or review, and undo the last waypoint after confirmation.
 3. THE Watch SHALL keep responding to input within 50ms while events arrive.
 4. WHEN run with `--plain` or without a terminal, THE Watch SHALL stream the same events as text lines.
@@ -586,48 +586,48 @@ This number is not reused.
 
 #### Acceptance Criteria
 
-1. THE Pack_Manager SHALL load packs listed in `extends` in `compass.toml`, by built-in name, installed name, or relative path, in the order listed, with project rules applied last.
+1. THE Pack_Manager SHALL load packs listed in `extends` in `hexward.toml`, by built-in name, installed name, or relative path, in the order listed, with project rules applied last.
 2. EACH pack SHALL declare a name, version, description, and rules.
-3. THE Compass binary SHALL ship starter packs for secret hygiene, Rust safety, and logging of sensitive fields, each labelled as heuristic and not a compliance certification.
-4. WHEN the Developer runs `compass pack add <path or git URL>`, THE Pack_Manager SHALL fetch a git URL with the system `git` command, show the pack's rules, and install it into the user packs directory after confirmation.
-5. WHEN two packs define the same rule id, THE Pack_Manager SHALL use the later one and report the override in `compass config explain`.
+3. THE Hexward binary SHALL ship starter packs for secret hygiene, Rust safety, and logging of sensitive fields, each labelled as heuristic and not a compliance certification.
+4. WHEN the Developer runs `hexward pack add <path or git URL>`, THE Pack_Manager SHALL fetch a git URL with the system `git` command, show the pack's rules, and install it into the user packs directory after confirmation.
+5. WHEN two packs define the same rule id, THE Pack_Manager SHALL use the later one and report the override in `hexward config explain`.
 
 ### Requirement 39: Stats and recaps (M5)
 
 **Capabilities:** F35
 
-**User Story:** As a Developer, I want to see what Compass has done for me.
+**User Story:** As a Developer, I want to see what Hexward has done for me.
 
 #### Acceptance Criteria
 
 1. WHEN a session ends, THE Stats SHALL write a recap to the logbook with duration, edits, files, stale edits caught, rules held, secrets tokenized, verification results, and estimated tokens saved.
 2. THE Stats SHALL estimate tokens saved as the reference-tokenizer size of full reads of the files served minus the size of what was served, labelled as an estimate.
-3. WHEN the Developer runs `compass recap [session]`, THE Stats SHALL show the recap in the configured voice.
-4. WHEN the Developer runs `compass stats`, THE Stats SHALL show totals per repository over a chosen period.
+3. WHEN the Developer runs `hexward recap [session]`, THE Stats SHALL show the recap in the configured voice.
+4. WHEN the Developer runs `hexward stats`, THE Stats SHALL show totals per repository over a chosen period.
 5. THE Stats SHALL compute every figure from the logbook, so that recaps and stats always agree with it.
 
 ### Requirement 40: Polish (M5)
 
 **Capabilities:** F36
 
-**User Story:** As a Developer, I want Compass to feel finished on every platform.
+**User Story:** As a Developer, I want Hexward to feel finished on every platform.
 
 #### Acceptance Criteria
 
 1. THE CLI SHALL ship the `chart`, `night-watch`, `signal`, and `mono` themes in light and dark variants, selectable in user config.
 2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command.
-3. THE Compass binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
+3. THE Hexward binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
 4. THE Benchmark_Harness SHALL run integration tests on Windows in continuous integration.
 
 ### Requirement 41: Evidence export (M2)
 
 **Capabilities:** F37
 
-**User Story:** As a Developer using a provenance tool, I want Compass's record of what happened available in a stable format, so that the tool can include it in its own evidence.
+**User Story:** As a Developer using a provenance tool, I want Hexward's record of what happened available in a stable format, so that the tool can include it in its own evidence.
 
 #### Acceptance Criteria
 
-1. WHEN the Developer or a tool runs `compass evidence export`, THE Evidence_Exporter SHALL write logbook entries of the kinds change set applied, undo, rule result, approval request and decision, verification result, and hook decision as JSON Lines matching a published, versioned schema ([ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md)).
+1. WHEN the Developer or a tool runs `hexward evidence export`, THE Evidence_Exporter SHALL write logbook entries of the kinds change set applied, undo, rule result, approval request and decision, verification result, and hook decision as JSON Lines matching a published, versioned schema ([ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md)).
 2. EACH exported record SHALL include its logbook sequence number and chain hash.
 3. EACH change set record SHALL include the paths, file hashes before and after, the anchors used with their freshness result (`fresh` or `relocated`), rule results, approval ids, the waypoint id, and the session label.
 4. THE Evidence_Exporter SHALL accept a starting sequence number or time, and WHEN `--follow` is given, SHALL keep streaming new records as they are appended.

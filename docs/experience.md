@@ -1,24 +1,24 @@
 <!-- markdownlint-disable MD013 -->
 
-# The Compass Experience
+# The Hexward Experience
 
 This guide is normative.
-Every developer-facing string, layout, and interaction in Compass follows it, and the requirements cite it ([ADR-0013](decisions/0013-voice-and-personality.md)).
+Every developer-facing string, layout, and interaction in Hexward follows it, and the requirements cite it ([ADR-0013](decisions/0013-voice-and-personality.md)).
 
 ## 1. Principles
 
 1. **Helpful first, charming second, never in the way.** Charm that costs the reader time is a bug.
-2. **Make safety visible.** The moments when Compass protects someone (a stale edit caught, a rule that held, a secret that never left) are the product. Show them, clearly and a little proudly.
+2. **Make safety visible.** The moments when Hexward protects someone (a stale edit caught, a rule that held, a secret that never left) are the product. Show them, clearly and a little proudly.
 3. **Two audiences, two registers.** People get the voice. Models get terse structure. Never mix them.
 4. **Every message answers three questions:** what happened, why, and what to do next.
-5. **Calm by default.** Compass speaks when something needs attention or is worth celebrating, not to narrate itself.
+5. **Calm by default.** Hexward speaks when something needs attention or is worth celebrating, not to narrate itself.
 6. **The same facts in every voice.** A voice changes wording and decoration, never information.
 7. **Fast feels friendly.** No spinner where a result could be instant; no animation that delays output.
 8. **Respect the terminal.** Honor `NO_COLOR`, pipes, narrow widths, screen readers, and reduced motion without being asked twice.
 
 ## 2. Personality
 
-Compass is the calm, competent navigator on the crew.
+Hexward is the calm, competent navigator on the crew.
 It knows where everything is, notices when the chart doesn't match the coastline, and says so plainly.
 It has a dry sense of humor that shows up in small places (a tagline, an idle message, a recap) and disappears when things are serious.
 
@@ -31,25 +31,25 @@ Every themed word has a plain alias, and help text always gives the plain meanin
 ## 3. Voices
 
 The developer chooses a voice with `voice = "crew" | "plain" | "quiet"` in user config, or `--voice` per command.
-Screen-reader mode (`COMPASS_SCREEN_READER=1`) selects `plain` and disables animation and box drawing.
+Screen-reader mode (`HEXWARD_SCREEN_READER=1`) selects `plain` and disables animation and box drawing.
 
 | Situation | `crew` (default) | `plain` | `quiet` |
 | :--- | :--- | :--- | :--- |
 | Init finished | `You're set. Start your agent here and ask it to find something.` | `Setup complete. Start your agent in this directory.` | *(nothing; exit code 0)* |
 | Stale edit caught | `⚠ stale edit caught  src/api.rs:31. You changed this line after the agent read it. Your version is safe; the agent has been asked to re-read.` | `Stale edit rejected: src/api.rs:31 changed after the agent read it. Your version was kept. The agent was told to re-read.` | `stale edit rejected src/api.rs:31` |
 | Rule held | `⛨ rule held  no-unsafe-in-network. The agent tried to add an unsafe block in src/network/tcp.rs. Nothing was written.` | `Rule no-unsafe-in-network blocked a change to src/network/tcp.rs. Nothing was written.` | `blocked: no-unsafe-in-network src/network/tcp.rs` |
-| Daemon idle exit | `Dropping anchor. (Compass daemon stopped after 10 idle minutes.)` | `Compass daemon stopped after 10 idle minutes.` | *(nothing)* |
+| Daemon idle exit | `Dropping anchor. (Hexward daemon stopped after 10 idle minutes.)` | `Hexward daemon stopped after 10 idle minutes.` | *(nothing)* |
 | Undo | `↶ Back to waypoint 41: 3 files restored, index updated.` | `Undid change set 41: 3 files restored.` | `undo 41: 3 files` |
 
 ## 4. Vocabulary
 
 | Term | Plain meaning | Used in |
 | :--- | :--- | :--- |
-| bearings | status of Compass in this repository | `compass bearings` (alias `status`) |
+| bearings | status of Hexward in this repository | `hexward bearings` (alias `status`) |
 | chart / charting | indexing the repository | init and progress text |
 | waypoint | an undo point created by each change set | undo, watch, recaps |
-| logbook | the audit record | `compass logbook` (alias `audit`) |
-| watch | the live activity view | `compass watch` |
+| logbook | the audit record | `hexward logbook` (alias `audit`) |
+| watch | the live activity view | `hexward watch` |
 | fleet | several agents working in one repository | watch, leases |
 | drift | the index or a served view no longer matching the files | notices |
 | dropping anchor | the daemon stopping when idle | daemon messages |
@@ -70,28 +70,28 @@ Words never used: "magic", "AI-powered", "seamless", "simply", "just".
 
 ## 6. Surfaces
 
-### `compass init`
+### `hexward init`
 
 A guided first run that ends with something working, not a list of things to do.
 
 - Detects the repository, languages, and installed hosts, and offers to wire up the hosts it finds.
 - Charts the repository with a live count (files, symbols, elapsed) and finishes with a bearings card.
-- Writes a commented `compass.toml` with only the settings this project needs, plus one example rule.
+- Writes a commented `hexward.toml` with only the settings this project needs, plus one example rule.
 - Ends with one suggested next step and, in `crew` voice, a single line of flavour.
 
-### `compass bearings`
+### `hexward bearings`
 
 A one-screen status card: index freshness, sessions connected, hooks installed per host, rules loaded, last waypoint, and anything that needs attention.
 If nothing needs attention it says so in one line.
 
-### `compass doctor`
+### `hexward doctor`
 
 Checks everything that can be wrong (hooks, permissions, grammars, configuration, daemon, socket, disk space, git) and prints each problem as what, why, and an exact command to fix it.
-`compass doctor --fix` applies the fixes that are safe to apply.
+`hexward doctor --fix` applies the fixes that are safe to apply.
 
 ### Approvals
 
-When a change needs the developer's say-so, Compass shows an approval card wherever the developer is: the host's own prompt (through MCP elicitation or a hook "ask"), `compass watch`, or a desktop notification that points to `compass approve`.
+When a change needs the developer's say-so, Hexward shows an approval card wherever the developer is: the host's own prompt (through MCP elicitation or a hook "ask"), `hexward watch`, or a desktop notification that points to `hexward approve`.
 
 ```text
 ⧗ approval needed                                  session claude-2
@@ -101,7 +101,7 @@ When a change needs the developer's say-so, Compass shows an approval card where
   [y] approve   [n] deny   [d] diff   [r] review       expires in 2:00
 ```
 
-### `compass watch` (M4)
+### `hexward watch` (M4)
 
 The chart room: a live view the developer keeps in a side pane.
 
@@ -110,11 +110,11 @@ The chart room: a live view the developer keeps in a side pane.
 - **Fleet:** which session holds which leases, shown as a small tree of the repository.
 - **Counters:** edits applied, stale edits caught, rules held, secrets tokenized, and estimated tokens saved this session.
 - **Keys:** `y`/`n` for approvals, `d` diff, `r` review, `u` undo last waypoint (with confirmation), `/` filter, `?` help.
-- `compass watch --plain` streams the same feed as text lines for logs and screen readers.
+- `hexward watch --plain` streams the same feed as text lines for logs and screen readers.
 
 ### Session recap (M5)
 
-When a session ends, Compass writes a short recap to the logbook and shows it in watch and with `compass recap`:
+When a session ends, Hexward writes a short recap to the logbook and shows it in watch and with `hexward recap`:
 
 ```text
 🧭 Logbook, Thursday 14:52  (claude-2, 41 minutes)
@@ -131,10 +131,10 @@ The closing line varies with the session ("Calm seas." when everything passed, "
 Every error prints what happened, why, and what to do, with a copyable command when there is one:
 
 ```text
-✗ Can't start the Compass daemon
-  why   .compass/daemon.lock is held by process 48211, which is still running
-  next  compass bearings      (see what that daemon is doing)
-        compass daemon stop   (stop it)
+✗ Can't start the Hexward daemon
+  why   .hexward/daemon.lock is held by process 48211, which is still running
+  next  hexward bearings      (see what that daemon is doing)
+        hexward daemon stop   (stop it)
 ```
 
 ## 7. The model register
@@ -152,7 +152,7 @@ Model-facing text is a product surface too, tuned by benchmark rather than taste
 
 - `NO_COLOR` disables color; `--color always|never|auto` overrides.
 - Output that is not a terminal gets no color, no animation, and no box drawing.
-- `COMPASS_REDUCED_MOTION=1` disables the spinner and fades.
+- `HEXWARD_REDUCED_MOTION=1` disables the spinner and fades.
 - Screen-reader mode selects `plain`, uses words instead of glyphs, and avoids tables wider than the terminal.
 - Every command supports `--json` with a documented schema.
 

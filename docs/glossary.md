@@ -7,15 +7,15 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 
 ## Structure
 
-- **Daemon** (`Daemon`): the per-repository background process that owns all of Compass's state ([ADR-0004](decisions/0004-per-repo-daemon.md)).
+- **Daemon** (`Daemon`): the per-repository background process that owns all of Hexward's state ([ADR-0004](decisions/0004-per-repo-daemon.md)).
 - **Session** (`Session`): one connected client, usually one agent's MCP connection. Each session has its own ledger and token vault.
-- **Client:** anything that talks to the daemon: `compass mcp`, `compass hook`, the CLI, `compass watch`, or the library in client mode.
+- **Client:** anything that talks to the daemon: `hexward mcp`, `hexward hook`, the CLI, `hexward watch`, or the library in client mode.
 - **Embedded mode:** the library running the daemon's engine in-process, for Rust programs.
-- **Host:** the agent application Compass plugs into, such as Claude Code.
+- **Host:** the agent application Hexward plugs into, such as Claude Code.
 - **Host support tier:** full (hooks that can deny or ask), partial (permission configuration only), or advisory (neither).
-- **Hook coexistence:** the rules for sharing a host's hook configuration with other tools: Compass keeps their entries, places its own first, and returns only its own decision ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
-- **TrueNorth MCP:** a separate verification and provenance layer by the same author. It proves what happened; Compass helps it happen correctly.
-- **Store** (`Store`): the SQLite database `.compass/state.db`, with one writer task and a pool of readers.
+- **Hook coexistence:** the rules for sharing a host's hook configuration with other tools: Hexward keeps their entries, places its own first, and returns only its own decision ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
+- **TrueNorth MCP:** a separate verification and provenance layer by the same author. It proves what happened; Hexward helps it happen correctly.
+- **Store** (`Store`): the SQLite database `.hexward/state.db`, with one writer task and a pool of readers.
 - **Writer task** (`Writer_Task`): the single task that applies every write, in order.
 
 ## Index
@@ -44,7 +44,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 
 ## Rules and safety
 
-- **Rule** (`Rule`): a deterministic check in `compass.toml` or a policy pack. Kinds: path, pattern, dependency, rewrite limit, command.
+- **Rule** (`Rule`): a deterministic check in `hexward.toml` or a policy pack. Kinds: path, pattern, dependency, rewrite limit, command.
 - **Pattern rule:** a rule written as a structural code pattern, matched with tree-sitter.
 - **Verification command** (`Verification_Command`): a project command (build, lint, test) run after a change, blocking or advisory.
 - **Approval** (`Approval`): a developer decision required before a change set is applied.
@@ -52,9 +52,9 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Hook decision:** `allow`, `deny`, or `ask`, returned to the host for a native tool call.
 - **Token** (secret token): a placeholder such as `⟦secret:7⟧` that stands for a detected secret within one session ([ADR-0008](decisions/0008-reversible-secret-tokenization.md)).
 - **Vault:** the in-memory, per-session map from tokens to original values.
-- **Local-only file:** a file matched by `privacy.local`, never served by Compass.
-- **Feedback** (verification): fast results that help the agent fix its own change, which is what Compass's verification provides.
-- **Evidence** (verification): results a provenance tool observed and bound to a commit, which is TrueNorth's job, not Compass's.
+- **Local-only file:** a file matched by `privacy.local`, never served by Hexward.
+- **Feedback** (verification): fast results that help the agent fix its own change, which is what Hexward's verification provides.
+- **Evidence** (verification): results a provenance tool observed and bound to a commit, which is TrueNorth's job, not Hexward's.
 - **Logbook** (`Logbook`): the hash-chained operational record of what happened ([ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md)).
 - **Evidence export** (`Evidence_Exporter`): selected logbook entries written as versioned JSON Lines for provenance tools to consume.
 
@@ -75,8 +75,8 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Voice:** `crew`, `plain`, or `quiet`; changes wording, never facts ([ADR-0013](decisions/0013-voice-and-personality.md)).
 - **Model register:** the terse, structured style used for everything a model reads.
 - **Envelope:** the common shape of every tool result: status, payload, notices, hint.
-- **Bearings:** Compass's status in this repository (`compass bearings`, alias `status`).
-- **Watch:** the live activity view (`compass watch`).
+- **Bearings:** Hexward's status in this repository (`hexward bearings`, alias `status`).
+- **Watch:** the live activity view (`hexward watch`).
 - **Moment:** a highlighted event in watch, such as a caught stale edit or a rule that held.
 - **Recap:** the short summary written when a session ends.
-- **Task suite:** the benchmark that runs agents on representative tasks with and without Compass.
+- **Task suite:** the benchmark that runs agents on representative tasks with and without Hexward.

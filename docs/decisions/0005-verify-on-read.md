@@ -12,11 +12,11 @@ Files change through the developer's editor, formatters, branch switches, pulls,
 ## Decision
 
 - **Check on start:** the daemon compares each indexed file's size and modification time with stored values, hashes only files that differ, and re-parses only files whose hash changed. New and deleted files are found by the same walk.
-- **Watch the filesystem and git:** file events and changes to `.git/HEAD` and the refs it points at trigger scoped re-validation. After a checkout, pull, merge, or rebase, Compass re-validates the files git reports as changed, falling back to a full stat scan.
-- **Verify on read:** before any tool returns a file's lines, outline, symbols, or references, Compass checks that file's size and modification time and re-indexes it inline if they changed.
+- **Watch the filesystem and git:** file events and changes to `.git/HEAD` and the refs it points at trigger scoped re-validation. After a checkout, pull, merge, or rebase, Hexward re-validates the files git reports as changed, falling back to a full stat scan.
+- **Verify on read:** before any tool returns a file's lines, outline, symbols, or references, Hexward checks that file's size and modification time and re-indexes it inline if they changed.
 - A query touching a file that a bulk scan has not reached yet waits for that file, with a timeout.
 - Paths configured as having unreliable timestamps are always hashed.
-- When a file changes outside Compass, its served lines are dropped and the next tool result for that session says so.
+- When a file changes outside Hexward, its served lines are dropped and the next tool result for that session says so.
 
 ## Consequences
 

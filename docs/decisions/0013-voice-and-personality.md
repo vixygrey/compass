@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD013 -->
 
-# ADR-0013: Compass has a voice, and models never hear it
+# ADR-0013: Hexward has a voice, and models never hear it
 
 **Status:** Accepted
 
@@ -16,7 +16,7 @@ Model-facing output has different needs: every token costs money and attention.
 - Every voice carries the same information. A voice changes wording and decoration, never content.
 - Model-facing text (MCP tool results and descriptions, hook denial messages) uses a separate register: terse, structured, no theme, no jokes, always with a recovery hint when something fails.
 - Every error has three parts: what happened, why, and what to do next.
-- Decoration respects `NO_COLOR`, non-interactive terminals, `COMPASS_REDUCED_MOTION`, and screen-reader mode, which selects `plain` and disables animation.
+- Decoration respects `NO_COLOR`, non-interactive terminals, `HEXWARD_REDUCED_MOTION`, and screen-reader mode, which selects `plain` and disables animation.
 - The experience guide ([docs/experience.md](../experience.md)) is normative for tone, vocabulary, and surfaces.
 
 ## Consequences

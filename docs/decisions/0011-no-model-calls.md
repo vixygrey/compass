@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD013 -->
 
-# ADR-0011: Compass never calls a model
+# ADR-0011: Hexward never calls a model
 
 **Status:** Accepted
 
@@ -11,9 +11,9 @@ Each added latency, cost, model weights to manage, and a way to be wrong, and th
 
 ## Decision
 
-Compass contains no model client and no inference code.
-Every decision Compass makes is deterministic.
-Where judgment is needed (is this change what was asked for, is this summary good), Compass supplies structured facts and leaves the judgment to the host's model or the developer.
+Hexward contains no model client and no inference code.
+Every decision Hexward makes is deterministic.
+Where judgment is needed (is this change what was asked for, is this summary good), Hexward supplies structured facts and leaves the judgment to the host's model or the developer.
 
 ## Consequences
 

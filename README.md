@@ -1,20 +1,20 @@
 <!-- markdownlint-disable MD013 -->
 
-# Compass
+# Hexward
 
 **Give your agent its bearings.**
 
-Compass is a Rust library and MCP server that gives AI coding agents a grounded, safe way to read and change code.
+Hexward is a Rust library and MCP server that gives AI coding agents a grounded, safe way to read and change code.
 It plugs into the agent you already use (Claude Code, Codex, OpenCode, or any client that speaks the Model Context Protocol) and adds three things those agents lack:
 
 - **Grounding.** The agent queries your repository as a typed structure (symbols, references, folded outlines) instead of guessing names and reading whole files.
 - **Edits that can't clobber.** Every line the agent is shown carries a `LINE:HASH` tag. Edits name those tags, are checked against the file on disk, apply all-or-nothing across files, and can be undone.
 - **Rules that hold.** Project rules run as deterministic Rust code before a change lands, and host hooks apply the same rules to the agent's built-in tools, so a prompt can't talk its way around them.
 
-Compass runs locally, ships as one static binary, and never calls a model.
+Hexward runs locally, ships as one static binary, and never calls a model.
 
 > **Status: design, not shipped software.**
-> This repository holds the design documents for Compass.
+> This repository holds the design documents for Hexward.
 > Every capability described here is intended behavior, and every performance figure is a target to be measured, not a result.
 > Work starts with M0 Keel as a benchmark experiment; later milestones wait for the sequencing gate in [docs/roadmap.md](docs/roadmap.md).
 
@@ -23,17 +23,17 @@ Compass runs locally, ships as one static binary, and never calls a model.
 Setting up a repository:
 
 ```text
-$ compass init --host claude-code
+$ hexward init --host claude-code
 
   🧭  Taking bearings on ~/src/billing-api
 
   ✓ 1,284 files charted   rust · typescript · toml · sql
   ✓ 9,912 symbols indexed  in 3.1s
-  ✓ Claude Code hooked up  native edits now route through Compass
-  ✓ compass.toml written   1 example rule, 1 verification command
+  ✓ Claude Code hooked up  native edits now route through Hexward
+  ✓ hexward.toml written   1 example rule, 1 verification command
 
   You're set. Start Claude Code here and ask it to find something.
-  Run `compass watch` in another pane to see what it's doing.
+  Run `hexward watch` in another pane to see what it's doing.
 ```
 
 What the agent sees when it asks for an outline (no flourishes, just what it needs):
@@ -54,7 +54,7 @@ hint: read(symbol: "Invoice::apply_discount") to see a body.
 And when something it tried is unsafe:
 
 ```text
-$ compass watch
+$ hexward watch
   14:02  ⚠ stale edit caught   src/billing/invoice.rs:31
          You changed this line after the agent read it. Your version is safe;
          the agent has been asked to re-read.
@@ -65,17 +65,17 @@ $ compass watch
 ```mermaid
 flowchart LR
     DEV[Developer] --> HOST[Agent host: Claude Code, Codex, OpenCode, ...]
-    HOST -- MCP tools --> MCP[compass mcp]
-    HOST -- native tool hooks --> HOOK[compass hook]
-    MCP --> D[(compass daemon, one per repo)]
+    HOST -- MCP tools --> MCP[hexward mcp]
+    HOST -- native tool hooks --> HOOK[hexward hook]
+    MCP --> D[(hexward daemon, one per repo)]
     HOOK --> D
-    WATCH[compass watch] --> D
+    WATCH[hexward watch] --> D
     D --> REPO[Your repository]
-    D --> STATE[(.compass/state.db)]
+    D --> STATE[(.hexward/state.db)]
 ```
 
 The agent host keeps doing what it does well: running the model, the conversation, and its own sandbox.
-Compass owns the layer underneath: what the code is, what changed, which edits are safe, and which rules apply.
+Hexward owns the layer underneath: what the code is, what changed, which edits are safe, and which rules apply.
 
 ## Roadmap at a glance
 
@@ -86,25 +86,25 @@ Compass owns the layer underneath: what the code is, what changed, which edits a
 
 See [docs/roadmap.md](docs/roadmap.md) for exit criteria and benchmark gates.
 
-## Compass and TrueNorth
+## Hexward and TrueNorth
 
 [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp), from the same author, is a verification and provenance layer: it proves that a change was test-verified.
 The two have separate jobs ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)):
 
-- **Compass** helps the agent read and change code correctly.
+- **Hexward** helps the agent read and change code correctly.
 - **TrueNorth** proves what happened.
 
 Each works on its own, and neither depends on the other.
-Used together, each installs its own host hooks without disturbing the other's, and Compass's evidence export lets TrueNorth include edits made through Compass in its evidence.
+Used together, each installs its own host hooks without disturbing the other's, and Hexward's evidence export lets TrueNorth include edits made through Hexward in its evidence.
 
 ## Documents
 
-- [VISION.md](VISION.md): why Compass exists and how we judge changes.
-- [docs/overview.md](docs/overview.md): architecture, the capability list, and how Compass compares with what exists.
+- [VISION.md](VISION.md): why Hexward exists and how we judge changes.
+- [docs/overview.md](docs/overview.md): architecture, the capability list, and how Hexward compares with what exists.
 - [docs/experience.md](docs/experience.md): voice, personality, and the user experience on every surface.
 - [docs/roadmap.md](docs/roadmap.md): milestones, the MVP and MLP lines, and benchmark gates.
 - [docs/decisions/](docs/decisions/): one record per design decision.
-- [docs/threat-model.md](docs/threat-model.md): what Compass protects against, and what it does not.
+- [docs/threat-model.md](docs/threat-model.md): what Hexward protects against, and what it does not.
 - [docs/open-questions.md](docs/open-questions.md): what is still undecided and how each question gets answered.
 - [docs/glossary.md](docs/glossary.md): every term, with its plain-language meaning.
 - [specs/requirements.md](specs/requirements.md), [specs/design.md](specs/design.md), [specs/tasks.md](specs/tasks.md): the build spec.

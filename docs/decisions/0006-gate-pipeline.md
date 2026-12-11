@@ -8,7 +8,7 @@
 
 Several checks apply to a change: anchor validation, leases, privacy, rules, approvals, and verification.
 The original design never fixed their order relative to the moment files change on disk.
-Compass no longer owns a sandbox, so verification runs the project's own commands on the host.
+Hexward no longer owns a sandbox, so verification runs the project's own commands on the host.
 
 ## Decision
 
