@@ -29,4 +29,4 @@ A rename costs only documentation now and costs every user a migration later.
 
 - The workspace can publish under its own name.
 - Searches for the project find it rather than unrelated tools.
-- The GitHub repository is renamed to match; GitHub redirects the old URL.
+- The GitHub repository is named `hexward-mcp`; GitHub redirects the old `compass` and `hexward` URLs.

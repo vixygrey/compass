@@ -5,7 +5,7 @@
 **Status:** Accepted
 **Supersedes:** [ADR-0015](0015-truenorth-separation.md)
 **Related:** [ADR-0007](0007-enforcement-through-host-hooks.md), [ADR-0016](0016-operational-logbook-and-evidence-export.md)
-**Refs:** [issue #1](https://github.com/vixygrey/hexward/issues/1)
+**Refs:** [issue #1](https://github.com/vixygrey/hexward-mcp/issues/1)
 
 ## Context
 
