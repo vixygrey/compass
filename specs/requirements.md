@@ -52,9 +52,9 @@ Components named in criteria:
 3. WHEN a second Daemon starts for a repository whose lock is held by a live process, THE second Daemon SHALL exit and name the holding process.
 4. IF the process recorded in the lock is no longer running, THEN THE Daemon SHALL treat the lock as stale and take it.
 5. THE Daemon SHALL accept clients over a local IPC endpoint readable and writable only by the current user.
-6. THE Session_Manager SHALL create one session per client connection, with its own ledger and token vault, and an optional label shown in user-facing output.
+6. THE Session_Manager SHALL create one session per client connection, with its own ledger and an optional label shown in user-facing output, and SHALL let components from later milestones attach their own per-session state.
 7. WHEN no client has been connected for the configured idle period (default 10 minutes), THE Daemon SHALL checkpoint the store and exit.
-8. WHEN a session ends, THE Session_Manager SHALL release its leases and discard its token vault when the resume window ends (Requirement 27.10).
+8. WHEN a session ends, THE Session_Manager SHALL notify every component that attached per-session state, so that each releases it (for example the token vault in Requirement 27.10 and leases in Requirement 35.6).
 
 ### Requirement 2: MCP server and result envelope (M0)
 
@@ -272,10 +272,10 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `hexward init`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and one example rule, index the repository, and finish with a sight card.
+1. WHEN the Developer runs `hexward init`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and, from M1, one example rule, index the repository, and finish with a sight card.
 2. WHEN `hexward init` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
-3. WHEN the Developer runs `hexward sight`, THE Daemon SHALL report index freshness, connected sessions, host hook status, loaded rules, the last undo point, and items needing attention.
-4. WHEN the Developer runs `hexward doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, hooks, and git, and report each problem with its cause and an exact fix.
+3. WHEN the Developer runs `hexward sight`, THE Daemon SHALL report index freshness, connected sessions, and items needing attention, and from M1 also host hook status, loaded rules, and the last undo point.
+4. WHEN the Developer runs `hexward doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, git, and from M1 hooks, and report each problem with its cause and an exact fix.
 5. WHEN the Developer runs `hexward doctor --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
 6. WHEN `hexward init` writes configuration (M1), THE Onboarding SHALL record the Developer's trust in the commands it declares (Requirement 23.9).
 
@@ -357,7 +357,7 @@ Components named in criteria:
 8. THE Pipeline SHALL require approval for any change set that touches `hexward.toml`, a policy pack file loaded by path, or a host configuration file written by `hexward init --host`, regardless of configuration ([ADR-0021](../docs/decisions/0021-protected-paths.md)).
 9. THE Pipeline SHALL reject any change set that touches `.hexward/` or `.git/`.
 
-### Requirement 22: Gate pipeline (M0, M1)
+### Requirement 22: Gate pipeline (M0)
 
 **Capabilities:** F12, F18
 
@@ -365,7 +365,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Pipeline SHALL process every change set in the order resolve, stale check, lease check, privacy check, rules, approval, apply, verify, annotate ([ADR-0006](../docs/decisions/0006-gate-pipeline.md)), with each step active from its milestone.
+1. THE Pipeline SHALL process every change set in the order resolve, stale check, lease check, privacy check, rules, approval, apply, verify, annotate ([ADR-0006](../docs/decisions/0006-gate-pipeline.md)); in M0 only resolve, stale check, and apply are active, and each other step becomes active in the milestone of the component that registers it.
 2. THE Pipeline SHALL NOT modify the working tree before the apply step.
 3. IF any step before apply fails, THEN THE Pipeline SHALL return a typed error and leave files, index, and ledgers unchanged.
 4. THE Pipeline SHALL perform the apply step as one Writer_Task transaction covering the index, ledger remapping, and the apply journal entry's commit mark, and SHALL append the change set's logbook entries after that transaction commits (M2).

@@ -98,7 +98,7 @@ Also: outline token reduction versus full reads, initial indexing time, verify-o
 
 **Delivers:** leases across sessions with advisory and enforced modes, and `hexward scry`.
 
-**Depends on:** M0 (daemon), M1 (approvals), M3 (review in approval cards).
+**Depends on:** M0 (daemon), M1 (approvals), M2 (the logbook, which feeds the scry view), M3 (review in approval cards).
 
 **Exit criterion:**
 
