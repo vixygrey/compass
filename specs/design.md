@@ -181,7 +181,9 @@ pub struct Session { id: SessionId, label: Option<String>, client: ClientKind, l
 - Connection settings: WAL journal mode (verified after setting), `synchronous = FULL` so commits are durable before they return (ADR-0026), `foreign_keys = ON`, and a busy timeout (default 5 seconds).
 - The API is async only, and every SQLite call runs on the writer thread or a blocking thread, never on the async runtime (Requirement 3.4).
 - `rusqlite` uses its bundled SQLite, so the binary has no runtime SQLite dependency (Requirement 20.2).
-- Migrations are numbered SQL files embedded in the binary; `schema_meta.version` updates in the same transaction.
+- Migrations are numbered SQL files (`crates/hexward-store/migrations/NNNN_name.sql`) embedded in the binary; `SCHEMA_VERSION` is the last one's number.
+- The schema version is the `schema_meta` row with `key = 'version'`; a store without `schema_meta` is at version 0. Migration 0001 creates `schema_meta`, and each task that introduces tables adds the next migration.
+- `Store::open` reads the version through the Read_Pool. A version newer than `SCHEMA_VERSION` is refused with `StoreError::SchemaTooNew` and nothing changes. Otherwise each pending migration runs through the Writer_Task in its own transaction, which re-checks the version, runs the SQL, and records the new version; a failure rolls that transaction back, so the store stays at the last version that applied (Requirements 3.5–3.7).
 
 ### Indexer and tiers (`hexward-index`, Requirements 4, 5)
 
@@ -586,6 +588,7 @@ Principles:
 | :--- | :--- | :--- |
 | Daemon lock held by a live process | Exit, name holder | 1.3 |
 | Newer store schema | Refuse to start, report versions | 3.7 |
+| Migration fails | Roll back that migration; stay at the previous version | 3.6 |
 | Pending file wait timeout | Typed error | 6.5 |
 | Unknown path or symbol | Typed error with closest matches | 8.4, 9.2 |
 | Bad regex | Typed error with pattern | 11.4 |
