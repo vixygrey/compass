@@ -74,6 +74,13 @@ pub enum StoreError {
         source: rusqlite::Error,
     },
 
+    /// Opening failed, and closing what had been opened also failed.
+    #[error("{error}; closing the partly opened store then also failed: {close}")]
+    CloseAfterFailure {
+        error: Box<StoreError>,
+        close: Box<StoreError>,
+    },
+
     /// The writer thread is no longer running, so the write was not applied.
     #[error("the store's writer has stopped, so the write was not applied; restart the daemon")]
     WriterStopped,
