@@ -5,8 +5,20 @@
 Compass is built in six milestones.
 The first three make up the **Minimum Viable Product (MVP)**: the smallest release that delivers the core promise of grounded reads, safe edits, rules, and privacy.
 The next three complete the **Minimum Lovable Product (MLP)**: the release that makes Compass the layer developers actively choose and enjoy.
-Both releases are committed.
+Both releases are planned, and work beyond M0 waits for the sequencing gate below.
 Beyond the MLP, features are added only when the benchmark shows a need.
+
+## Sequencing with TrueNorth
+
+Compass and [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp) share an author, and TrueNorth goes first ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md) defines their separate jobs).
+
+- **Now:** TrueNorth proceeds through its Phase 3 ("Prove"), whose gate is a benchmark showing a clear drop in faked or skipped verification.
+- **Meanwhile:** Compass work is limited to M0 Keel, run as a benchmark experiment: the grounded editor and the task suite, with and without Compass.
+- **Sequencing gate:** when both TrueNorth's Phase 3 gate and Compass's M0 benchmark gate have run, their results decide what happens next:
+  - if M0 shows a measurable gain, Compass continues to M1;
+  - if it does not, Compass stops after M0, and the results and the reasons are recorded in [open-questions.md](open-questions.md).
+
+The milestone plan below is unchanged; this gate decides when, and whether, work past M0 starts.
 
 | Milestone | Name | Release | Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -120,7 +132,8 @@ Candidates, each adopted only if a benchmark shows a real gain:
 
 ## Decision gates
 
-At every milestone exit the task suite runs with and without Compass.
+The sequencing gate above comes first.
+After it, at every milestone exit the task suite runs with and without Compass.
 If a capability shows no measurable benefit on the tasks it targets, its role is reconsidered before the next milestone: it is simplified, made optional, or removed.
 The results and decisions are recorded in [open-questions.md](open-questions.md).
 

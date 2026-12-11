@@ -5,6 +5,11 @@
 Each question names how it will be answered.
 When one is answered, it moves to a decision record.
 
+## When does Compass work continue past M0?
+
+Answered at the sequencing gate in [roadmap.md](roadmap.md), once TrueNorth MCP's Phase 3 gate and Compass's M0 benchmark gate have both run.
+A measurable gain at M0 continues the plan at M1; no gain stops Compass after M0, with the results recorded here.
+
 ## Does Compass measurably help?
 
 The central question.
