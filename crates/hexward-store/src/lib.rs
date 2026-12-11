@@ -75,10 +75,7 @@ impl Store {
         .await?;
         let readers = match ReadPool::open(&path, config.readers.get(), config.busy_timeout).await {
             Ok(readers) => readers,
-            Err(error) => {
-                writer.close().await?;
-                return Err(error);
-            }
+            Err(error) => return Err(close_after(writer.close().await, error)),
         };
         Ok(Self {
             path,
@@ -123,6 +120,17 @@ impl Store {
         } = self;
         drop(readers);
         writer.close().await
+    }
+}
+
+/// Returns `error`, or a combined error if closing what had been opened also failed.
+fn close_after(closed: Result<(), StoreError>, error: StoreError) -> StoreError {
+    match closed {
+        Ok(()) => error,
+        Err(close) => StoreError::CloseAfterFailure {
+            error: Box::new(error),
+            close: Box::new(close),
+        },
     }
 }
 
