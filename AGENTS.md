@@ -7,7 +7,7 @@ Humans should start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTI
 
 ## What this project is
 
-Compass is a Rust library, MCP server, CLI, and host hook adapters that give AI coding agents grounded reads, hash-validated edits, deterministic rules, and privacy controls.
+Hexward is a Rust library, MCP server, CLI, and host hook adapters that give AI coding agents grounded reads, hash-validated edits, deterministic rules, and privacy controls.
 It plugs into existing agent hosts; it is **not** an agent harness ([ADR-0001](docs/decisions/0001-library-and-mcp-server.md)).
 
 **Current status: design only.** The repository contains documentation and specs, no Rust code yet.
@@ -80,7 +80,7 @@ Traceability scripts are planned in task 1.1. Until they exist, check the invari
 
 These are design commitments, not preferences. Do not work around them.
 
-- **Compass never calls a model** and contains no network client or inference code ([ADR-0011](docs/decisions/0011-no-model-calls.md)).
+- **Hexward never calls a model** and contains no network client or inference code ([ADR-0011](docs/decisions/0011-no-model-calls.md)).
 - **All file changes go through the gate pipeline**, which has a single commit point; nothing touches the working tree before it ([ADR-0006](docs/decisions/0006-gate-pipeline.md)).
 - **Lines are addressed by `LINE:HASH` anchors**; only served lines are editable ([ADR-0002](docs/decisions/0002-line-hash-anchors.md)).
 - **Symbols keep stable keys**; re-indexing is a diff, never a replace ([ADR-0003](docs/decisions/0003-stable-symbol-keys.md)).
@@ -88,7 +88,7 @@ These are design commitments, not preferences. Do not work around them.
 - **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0008](docs/decisions/0008-reversible-secret-tokenization.md)).
 - **Configuration is TOML only** ([ADR-0014](docs/decisions/0014-toml-only-config.md)).
 - **Two registers:** developer-facing text comes from the message catalogue in the `crew`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0013](docs/decisions/0013-voice-and-personality.md)).
-- **Compass and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Compass makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
+- **Hexward and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Hexward makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
 ## When Rust code exists
 
@@ -151,7 +151,7 @@ If you cannot create or find an issue, stop and ask a human to create one. Do no
 - Documents and the code that implements them go in the same commit when they change together.
 - Separate refactors from behavior changes: make the refactor commit first, then the change.
 - Clean up history before opening a pull request. Fold fixes to earlier commits into the commit they belong to (`git commit --fixup` then an autosquash rebase), so no `wip`, `fix typo`, or `address review` commits reach `main`.
-- Never commit `.compass/`, secrets, credentials, or generated build output.
+- Never commit `.hexward/`, secrets, credentials, or generated build output.
 
 ### Conventional Commits
 
@@ -166,7 +166,7 @@ Refs: #<issue>
 ```
 
 - **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`.
-- **Scopes:** a crate without the `compass-` prefix (`edit`, `index`, `daemon`, `mcp`), or a document area (`specs`, `adr`, `experience`, `roadmap`).
+- **Scopes:** a crate without the `hexward-` prefix (`edit`, `index`, `daemon`, `mcp`), or a document area (`specs`, `adr`, `experience`, `roadmap`).
 - **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer describing the migration.
 - Summaries stay under about 72 characters, for example `feat(edit): remap served lines after applied change sets`.
 

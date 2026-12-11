@@ -12,14 +12,14 @@ Insertions are usually anchored on exactly those lines.
 
 ## Decision
 
-Every line Compass serves carries an anchor of the form `LINE:PREFIX`, for example `142:a3f9`.
+Every line Hexward serves carries an anchor of the form `LINE:PREFIX`, for example `142:a3f9`.
 
 - The line number locates the line; the hash validates it.
 - `PREFIX` is the first characters of the full BLAKE3 hash of the line's bytes (default 4 hex characters, configurable from 4 to 16).
 - The ledger stores the full hash and the line number for every served line, per session.
-- To resolve an anchor, Compass looks up the served entry at that line and requires its full hash to begin with the prefix.
-- Before an edit, Compass re-hashes the line on disk. If it does not match, Compass searches a window (default ±20 lines) for exactly one line with the served full hash. A unique match is used and reported as relocated; anything else rejects the edit as stale.
-- After Compass applies an edit, it remaps every served line in that file using the diff, so later anchors stay valid without a re-read.
+- To resolve an anchor, Hexward looks up the served entry at that line and requires its full hash to begin with the prefix.
+- Before an edit, Hexward re-hashes the line on disk. If it does not match, Hexward searches a window (default ±20 lines) for exactly one line with the served full hash. A unique match is used and reported as relocated; anything else rejects the edit as stale.
+- After Hexward applies an edit, it remaps every served line in that file using the diff, so later anchors stay valid without a re-read.
 - A line that was never served cannot be edited.
 
 ## Consequences

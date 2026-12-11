@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD013 -->
 
-# Implementation Plan: Compass
+# Implementation Plan: Hexward
 
 ## Overview
 
@@ -29,7 +29,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 2. Protocol, daemon, and sessions (M0)
   - Depends on: 1
-  - [ ] 2.1 Define the IPC protocol, envelope, error codes, and schema versioning in `compass-protocol`
+  - [ ] 2.1 Define the IPC protocol, envelope, error codes, and schema versioning in `hexward-protocol`
     - _Requirements: 2.4, 2.5, 2.6_
   - [ ] 2.2 Implement the daemon lock, startup, endpoint permissions, client auto-start, and idle exit
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
@@ -120,7 +120,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 7. MCP adapter and library (M0)
   - Depends on: 5, 6
-  - [ ] 7.1 Implement `compass mcp` on `rmcp` with the M0 tools, server instructions, and text and JSON renderings
+  - [ ] 7.1 Implement `hexward mcp` on `rmcp` with the M0 tools, server instructions, and text and JSON renderings
     - _Requirements: 2.1, 2.2, 2.3_
   - [ ] 7.2 Implement the model register renderer with no decoration
     - _Requirements: 2.7_
@@ -140,11 +140,11 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 17.1, 17.2, 17.3_
   - [ ] 8.3 Implement terminal capability detection, the delayed compass-needle spinner, the `chart` theme, and `--json` output
     - _Requirements: 17.4, 17.5, 17.6, 17.7, 17.8_
-  - [ ] 8.4 Implement `compass init` with charting progress and the bearings card
+  - [ ] 8.4 Implement `hexward init` with charting progress and the bearings card
     - _Requirements: 4.6, 16.1, 16.2_
-  - [ ] 8.5 Implement `compass bearings`
+  - [ ] 8.5 Implement `hexward bearings`
     - _Requirements: 16.3_
-  - [ ] 8.6 Implement `compass doctor` and `--fix`
+  - [ ] 8.6 Implement `hexward doctor` and `--fix`
     - _Requirements: 16.4, 16.5_
   - [ ] 8.7 Property test: **Property 20: Configuration precedence per key**
     - _Validates: Requirements 15.1, 15.2, 15.3, 15.4, 38.1, 38.5_ (pack layers are generated as empty until M5)
@@ -157,7 +157,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 7, 8
   - [ ] 9.1 Build test-support generators and the multi-language fixture corpus
     - _Requirements: 19.1, 19.2_
-  - [ ] 9.2 Build the task-suite runner with and without Compass, recording completion, edit failures, input, output, and cached tokens, and wall time
+  - [ ] 9.2 Build the task-suite runner with and without Hexward, recording completion, edit failures, input, output, and cached tokens, and wall time
     - _Requirements: 19.3_
   - [ ] 9.3 Add integration tests with real git repositories and a scripted MCP client, and smoke tests for binary contents and static grammars
     - _Requirements: 19.6, 20.2, 20.3, 20.4, 20.6_
@@ -171,7 +171,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 8
   - [ ] 10.1 Implement path, pattern (`ast-grep-core`), dependency, rewrite-limit, and command rules with severities
     - _Requirements: 21.1, 21.2, 21.3, 21.4_
-  - [ ] 10.2 Add the rules gate to the Pipeline and `compass rules check`
+  - [ ] 10.2 Add the rules gate to the Pipeline and `hexward rules check`
     - _Requirements: 21.5, 21.6, 21.7_
   - [ ] 10.3 Property test: **Property 26: Rules equal a reference matcher and block before apply**
     - _Validates: Requirements 21.2, 21.3, 21.5, 21.6_
@@ -191,14 +191,14 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 24.1, 24.2, 24.5, 24.6_
   - [ ] 12.2 Implement conflict detection with the keep, undo anyway, or cancel decision and the unattended policy
     - _Requirements: 24.3, 24.4_
-  - [ ] 12.3 Add the `undo` tool and `compass undo`
+  - [ ] 12.3 Add the `undo` tool and `hexward undo`
     - _Requirements: 2.2_
   - [ ] 12.4 Property test: **Property 28: Undo is exact and never clobbers**
     - _Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6_
 
 - [ ] 13. Approvals (M1)
   - Depends on: 6, 10
-  - [ ] 13.1 Implement the Approval_Gate: requests, digests, MCP elicitation, desktop notification, pending results, and `compass approve` and `compass deny`
+  - [ ] 13.1 Implement the Approval_Gate: requests, digests, MCP elicitation, desktop notification, pending results, and `hexward approve` and `hexward deny`
     - _Requirements: 26.1, 26.2, 26.3, 26.4_
   - [ ] 13.2 Implement the unattended policy and pre-authorized classes
     - _Requirements: 26.5, 26.6_
@@ -207,9 +207,9 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 14. Host hooks (M1)
   - Depends on: 10, 13
-  - [ ] 14.1 Implement `compass hook` and the Claude Code adapter at full tier, with timeout fallbacks
+  - [ ] 14.1 Implement `hexward hook` and the Claude Code adapter at full tier, with timeout fallbacks
     - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7_
-  - [ ] 14.2 Implement `compass init --host` with install plans and diffs, coexistence with other tools' hooks, and host tiers and hook order in docs and `doctor`
+  - [ ] 14.2 Implement `hexward init --host` with install plans and diffs, coexistence with other tools' hooks, and host tiers and hook order in docs and `doctor`
     - _Requirements: 25.5, 25.6, 25.8, 25.9, 25.10_
   - [ ] 14.3 Property test: **Property 29: Hook decisions equal policy**
     - _Validates: Requirements 25.1, 25.2, 25.3, 25.4, 28.4_ (local-only cases are added in M2)
@@ -247,11 +247,11 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 13
   - [ ] 18.1 Implement hash-chained entries for every required event, without source text or secrets
     - _Requirements: 29.1, 29.2, 29.3, 26.7_
-  - [ ] 18.2 Implement `compass logbook`, filters, export, and `verify`
+  - [ ] 18.2 Implement `hexward logbook`, filters, export, and `verify`
     - _Requirements: 29.4, 29.5_
   - [ ] 18.3 Property test: **Property 34: The logbook is complete and tamper-evident**
     - _Validates: Requirements 29.1, 29.2, 29.3, 29.4_
-  - [ ] 18.4 Implement `compass evidence export` with the versioned record schema, starting points, and `--follow`
+  - [ ] 18.4 Implement `hexward evidence export` with the versioned record schema, starting points, and `--follow`
     - _Requirements: 41.1, 41.2, 41.3, 41.4, 41.5, 41.6_
   - [ ] 18.5 Property test: **Property 44: The evidence export is a faithful projection**
     - _Validates: Requirements 41.1, 41.2, 41.4, 41.5_
@@ -273,7 +273,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 21. Impact and affected tests (M3)
   - Depends on: 5, 11
-  - [ ] 21.1 Implement the Impact_Analyzer: changed symbols, callers, public API changes, test identification, conventions, and `compass coverage import`
+  - [ ] 21.1 Implement the Impact_Analyzer: changed symbols, callers, public API changes, test identification, conventions, and `hexward coverage import`
     - _Requirements: 2.2, 31.1, 31.2, 31.3_
   - [ ] 21.2 Implement affected-test selection templates in the Verifier
     - _Requirements: 31.4, 31.5_
@@ -319,7 +319,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 27. Watch (M4)
   - Depends on: 13, 18, 22, 26
-  - [ ] 27.1 Implement `compass watch`: feed, moments, fleet view, counters, approvals, themes, and voices, per docs/experience.md
+  - [ ] 27.1 Implement `hexward watch`: feed, moments, fleet view, counters, approvals, themes, and voices, per docs/experience.md
     - _Requirements: 36.1, 36.5_
   - [ ] 27.2 Implement one-key approvals, diff and review views, confirmed undo, and input responsiveness under load
     - _Requirements: 36.2, 36.3_
@@ -343,12 +343,12 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 38.1, 38.2, 38.5_
   - [ ] 30.2 Write the built-in starter packs with heuristic labels
     - _Requirements: 38.3_
-  - [ ] 30.3 Implement `compass pack add`, `list`, and `show`
+  - [ ] 30.3 Implement `hexward pack add`, `list`, and `show`
     - _Requirements: 38.4_
 
 - [ ] 31. Stats and recaps (M5)
   - Depends on: 18
-  - [ ] 31.1 Implement session recaps with varied closing lines, `compass recap`, and `compass stats`, all derived from the logbook
+  - [ ] 31.1 Implement session recaps with varied closing lines, `hexward recap`, and `hexward stats`, all derived from the logbook
     - _Requirements: 39.1, 39.2, 39.3, 39.4, 39.5_
   - [ ] 31.2 Property test: **Property 43: Stats agree with the logbook**
     - _Validates: Requirements 39.1, 39.2, 39.5_

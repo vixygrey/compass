@@ -1,22 +1,22 @@
 <!-- markdownlint-disable MD013 -->
 
-# Compass Roadmap
+# Hexward Roadmap
 
-Compass is built in six milestones.
+Hexward is built in six milestones.
 The first three make up the **Minimum Viable Product (MVP)**: the smallest release that delivers the core promise of grounded reads, safe edits, rules, and privacy.
-The next three complete the **Minimum Lovable Product (MLP)**: the release that makes Compass the layer developers actively choose and enjoy.
+The next three complete the **Minimum Lovable Product (MLP)**: the release that makes Hexward the layer developers actively choose and enjoy.
 Both releases are planned, and work beyond M0 waits for the sequencing gate below.
 Beyond the MLP, features are added only when the benchmark shows a need.
 
 ## Sequencing with TrueNorth
 
-Compass and [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp) share an author, and TrueNorth goes first ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md) defines their separate jobs).
+Hexward and [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp) share an author, and TrueNorth goes first ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md) defines their separate jobs).
 
 - **Now:** TrueNorth proceeds through its Phase 3 ("Prove"), whose gate is a benchmark showing a clear drop in faked or skipped verification.
-- **Meanwhile:** Compass work is limited to M0 Keel, run as a benchmark experiment: the grounded editor and the task suite, with and without Compass.
-- **Sequencing gate:** when both TrueNorth's Phase 3 gate and Compass's M0 benchmark gate have run, their results decide what happens next:
-  - if M0 shows a measurable gain, Compass continues to M1;
-  - if it does not, Compass stops after M0, and the results and the reasons are recorded in [open-questions.md](open-questions.md).
+- **Meanwhile:** Hexward work is limited to M0 Keel, run as a benchmark experiment: the grounded editor and the task suite, with and without Hexward.
+- **Sequencing gate:** when both TrueNorth's Phase 3 gate and Hexward's M0 benchmark gate have run, their results decide what happens next:
+  - if M0 shows a measurable gain, Hexward continues to M1;
+  - if it does not, Hexward stops after M0, and the results and the reasons are recorded in [open-questions.md](open-questions.md).
 
 The milestone plan below is unchanged; this gate decides when, and whether, work past M0 starts.
 
@@ -38,27 +38,27 @@ Platforms: macOS and Linux from M0; Windows from M5.
 
 **Exit criterion:**
 
-- `compass init` on a fresh repository charts it, writes `compass.toml`, adds `.compass/` to `.gitignore`, and ends with a bearings card;
-- an MCP client connected through `compass mcp` can map, outline, read, look up symbols and references, grep, and apply a multi-file change set;
+- `hexward init` on a fresh repository charts it, writes `hexward.toml`, adds `.hexward/` to `.gitignore`, and ends with a bearings card;
+- an MCP client connected through `hexward mcp` can map, outline, read, look up symbols and references, grep, and apply a multi-file change set;
 - an edit against a line changed on disk is rejected (or relocated when exactly one match exists), and duplicate lines are addressable;
 - two MCP clients on the same repository share one daemon;
 - all mandatory properties for M0 pass.
 
-**Benchmark gate:** the first run of the task suite, with and without Compass, on one frontier model and one local model, recording task completion, edit failure rate, tokens (including cached tokens), and wall time.
+**Benchmark gate:** the first run of the task suite, with and without Hexward, on one frontier model and one local model, recording task completion, edit failure rate, tokens (including cached tokens), and wall time.
 Also: outline token reduction versus full reads, initial charting time, verify-on-read overhead, and IPC latency per call.
 
 ## M1 Rudder: rules that hold
 
-**Delivers:** the rules engine (path rules, structural pattern rules, dependency rules, rewrite limits), verification commands, undo waypoints, `compass hook` and `compass init --host` for the first full-support host, and approvals.
+**Delivers:** the rules engine (path rules, structural pattern rules, dependency rules, rewrite limits), verification commands, undo waypoints, `hexward hook` and `hexward init --host` for the first full-support host, and approvals.
 
 **Depends on:** M0.
 
 **Exit criterion:**
 
-- a blocking rule rejects a change before anything is written, through both `compass edit` and the host's native edit tool;
+- a blocking rule rejects a change before anything is written, through both `hexward edit` and the host's native edit tool;
 - verification results are attached to every edit response;
 - undo restores files exactly and asks before overwriting a developer's later edits;
-- an approval-required change waits for the developer in the host prompt, in `compass approve`, or is denied when unattended.
+- an approval-required change waits for the developer in the host prompt, in `hexward approve`, or is denied when unattended.
 
 **Benchmark gate:** rule evaluation latency per change set, hook decision latency, and a task-suite re-run.
 
@@ -71,9 +71,9 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 **Exit criterion:**
 
 - no detected secret appears in any tool result, and edits near secrets round-trip byte-exactly;
-- `privacy.local` files are never served by Compass and native reads of them are denied on full-support hosts;
-- `compass logbook verify` detects any edited or deleted entry;
-- `compass evidence export` produces records that validate against the published schema and whose chain hashes match the logbook;
+- `privacy.local` files are never served by Hexward and native reads of them are denied on full-support hosts;
+- `hexward logbook verify` detects any edited or deleted entry;
+- `hexward evidence export` produces records that validate against the published schema and whose chain hashes match the logbook;
 - the MVP documentation, install path, and `doctor` are complete.
 
 **Benchmark gate:** tokenization overhead per tool result, and the MVP task-suite run, published in the repository.
@@ -96,14 +96,14 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 ## M4 Fleet: many agents, one view
 
-**Delivers:** leases across sessions with advisory and enforced modes, and `compass watch`.
+**Delivers:** leases across sessions with advisory and enforced modes, and `hexward watch`.
 
 **Depends on:** M0 (daemon), M1 (approvals), M3 (review in approval cards).
 
 **Exit criterion:**
 
 - two agents editing the same repository see each other's leases, and in enforced mode a conflicting edit is rejected with the holder named;
-- `compass watch` shows the feed, moments, fleet, and counters live, handles approvals with one key, and has a plain streaming mode.
+- `hexward watch` shows the feed, moments, fleet, and counters live, handles approvals with one key, and has a plain streaming mode.
 
 **Benchmark gate:** a two-agent task suite measuring conflicts caught and wasted edits, and watch rendering cost.
 
@@ -115,8 +115,8 @@ Also: outline token reduction versus full reads, initial charting time, verify-o
 
 **Exit criterion:**
 
-- a project can extend a built-in or shared policy pack and see the merged result with `compass config explain`;
-- session recaps and `compass stats` match the logbook;
+- a project can extend a built-in or shared policy pack and see the merged result with `hexward config explain`;
+- session recaps and `hexward stats` match the logbook;
 - the full CLI works on Windows, including the daemon over named pipes.
 
 **Benchmark gate:** the MLP task-suite run, published, with every headline figure in this document replaced by a measured value.
@@ -133,7 +133,7 @@ Candidates, each adopted only if a benchmark shows a real gain:
 ## Decision gates
 
 The sequencing gate above comes first.
-After it, at every milestone exit the task suite runs with and without Compass.
+After it, at every milestone exit the task suite runs with and without Hexward.
 If a capability shows no measurable benefit on the tasks it targets, its role is reconsidered before the next milestone: it is simplified, made optional, or removed.
 The results and decisions are recorded in [open-questions.md](open-questions.md).
 
@@ -143,7 +143,7 @@ The results and decisions are recorded in [open-questions.md](open-questions.md)
 | :--- | :--- | :--- |
 | Outline tokens versus full file reads | substantially fewer; measured per language | M0 |
 | Edit failure rate with anchors versus host-native edits | lower; measured | M0 |
-| Task completion with versus without Compass | no worse on any task class, better on multi-file edits | M0, re-run every milestone |
+| Task completion with versus without Hexward | no worse on any task class, better on multi-file edits | M0, re-run every milestone |
 | Verify-on-read overhead | under 1ms per file in a result | M0 |
 | IPC overhead per tool call | under 2ms | M0 |
 | Initial charting | under 10s for 100k lines on the reference machine | M0 |

@@ -6,14 +6,14 @@
 
 ## Context
 
-The project author also maintains TrueNorth MCP, a Rust MCP runtime, and uses it while building Compass.
+The project author also maintains TrueNorth MCP, a Rust MCP runtime, and uses it while building Hexward.
 
 ## Decision
 
-Compass implements its MCP server with the official Rust MCP SDK (`rmcp`).
+Hexward implements its MCP server with the official Rust MCP SDK (`rmcp`).
 TrueNorth MCP is used only in the development workflow and is not linked, bundled, or required.
 
 ## Consequences
 
-- Compass has no dependency on another project of the same author.
-- If running Compass's tools under TrueNorth becomes useful, that is a new decision recorded in a new ADR.
+- Hexward has no dependency on another project of the same author.
+- If running Hexward's tools under TrueNorth becomes useful, that is a new decision recorded in a new ADR.

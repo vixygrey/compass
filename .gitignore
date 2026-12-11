@@ -1,12 +1,12 @@
 # Rust / Cargo
-# Note: Cargo.lock is intentionally NOT ignored. Compass is a binary, and the
+# Note: Cargo.lock is intentionally NOT ignored. Hexward is a binary, and the
 # Rust convention is to commit the lockfile for applications.
 /target/
 **/*.rs.bk
 *.pdb
 
-# Compass runtime state (local index, snapshots, logs, skills, config)
-.compass/
+# Hexward runtime state (local index, snapshots, logs, skills, config)
+.hexward/
 
 # Environment and secrets
 .env
