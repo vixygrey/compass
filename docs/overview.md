@@ -80,7 +80,8 @@ flowchart TB
 
 ## 3. Capabilities
 
-Capabilities are numbered F01 to F36 for cross-reference from the specs.
+Capabilities are numbered F01 to F37 for cross-reference from the specs.
+A retired capability keeps its row, marked retired, and its number is never reused.
 MVP capabilities ship in milestones M0 to M2; MLP capabilities in M3 to M5.
 See [roadmap.md](roadmap.md).
 
@@ -106,13 +107,14 @@ See [roadmap.md](roadmap.md).
 | F16 | Voice and output | M0 | Message catalogue, three voices, model register, `--json` everywhere |
 | F17 | Benchmark and test harness | M0 | Task suite with and without Compass, property tests, fixtures |
 | F18 | Rules engine | M1 | Path rules, structural pattern rules, dependency rules, rewrite limits |
-| F19 | Verification commands | M1 | Project commands, blocking or advisory, per change or at commit |
+| F19 | Verification commands | M1 | Project commands, blocking or advisory, after each change or on request; feedback for the agent |
 | F20 | Undo waypoints | M1 | Journal-based undo that never clobbers the developer's edits |
 | F21 | Host hooks and host setup | M1 | `compass hook`, `compass init --host` |
 | F22 | Approvals | M1 | MCP elicitation, hook ask, `compass approve`, unattended policy |
 | F23 | Secret tokenization | M2 | Reversible per-session tokens, inbound detokenization |
 | F24 | Local-only files | M2 | `privacy.local` paths are never served |
-| F25 | Logbook | M2 | Hash-chained record of changes, checks, approvals, and served content |
+| F25 | Logbook | M2 | Hash-chained operational record of changes, checks, approvals, and served content |
+| F37 | Evidence export | M2 | `compass evidence export`: logbook entries as versioned JSON Lines for provenance tools |
 
 ### MLP
 
@@ -125,7 +127,7 @@ See [roadmap.md](roadmap.md).
 | F30 | Budgeted context | M3 | `context`: the smallest useful bundle around a target, ranked, within a token budget |
 | F31 | Fleet | M4 | Leases on files and symbols across sessions; conflicts caught before they land |
 | F32 | Watch | M4 | `compass watch`: a live, themed view of agent activity with one-key approvals |
-| F33 | Commit provenance | M5 | Commit trailers and `compass provenance` linking commits to the logbook |
+| F33 | *Retired* | n/a | Commit provenance, retired by [ADR-0016](decisions/0016-operational-logbook-and-evidence-export.md); replaced by F37 |
 | F34 | Policy packs | M5 | Shareable rule sets with versioning and `extends` |
 | F35 | Stats and recaps | M5 | `compass stats`, session recaps, a running tally of saves |
 | F36 | Polish | M5 | Themes, shell completions, man pages, Windows support |
@@ -167,7 +169,7 @@ Honest positioning matters more than a feature list.
 - **Serena**, an MCP toolkit built on language servers, is the closest comparable tool. It offers symbol navigation, symbol-level editing, refactoring, and memory, and is mature and popular. Compass differs in what it guarantees rather than in navigation depth:
   - edits validated against exactly what the agent saw, with atomic multi-file change sets and undo;
   - deterministic rules enforced on the host's native tools through hooks, not only on Compass's tools;
-  - secret tokenization, local-only files, and a tamper-evident logbook with commit provenance;
+  - secret tokenization, local-only files, and a tamper-evident logbook with an evidence export;
   - structural codemods, impact analysis, affected-test selection, and multi-agent leases;
   - a single static binary that works instantly with no language servers, and a deliberate, pleasant user experience.
 - **ast-grep** and similar structural search tools inspire F26; Compass wraps that capability in the same anchors, gates, approvals, and undo as every other edit.

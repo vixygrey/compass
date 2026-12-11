@@ -80,8 +80,8 @@ Compass owns the layer underneath: what the code is, what changed, which edits a
 
 | Release | Milestones | What you get |
 | :--- | :--- | :--- |
-| **MVP** (v0.3) | M0 Keel, M1 Rudder, M2 Lantern | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, an audit logbook |
-| **MLP** (v1.0) | M3 Chart, M4 Fleet, M5 Logbook | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live watch view, commit provenance, policy packs, stats and recaps |
+| **MVP** (v0.3) | M0 Keel, M1 Rudder, M2 Lantern | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, a logbook with an evidence export |
+| **MLP** (v1.0) | M3 Chart, M4 Fleet, M5 Logbook | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live watch view, policy packs, stats and recaps |
 
 See [docs/roadmap.md](docs/roadmap.md) for exit criteria and benchmark gates.
 

@@ -41,7 +41,8 @@ When you change a source document, update every derived document **in the same c
 
 These identifiers link the documents. Keep them consistent.
 
-- **Capabilities:** `F01`–`F36` in the overview. Every capability appears in at least one requirement's `**Capabilities:**` line.
+- **Capabilities:** `F01`–`F37` in the overview. Every capability that is not retired appears in at least one requirement's `**Capabilities:**` line.
+- **Retired identifiers:** a retired capability, requirement, or property keeps its number with a *Retired* note, and the number is never reused.
 - **Milestones:** `M0` Keel, `M1` Rudder, `M2` Lantern (MVP), `M3` Chart, `M4` Fleet, `M5` Logbook (MLP).
 - **Requirements:** `### Requirement N: Title (Mx)` with numbered EARS criteria (`WHEN … THE <Component> SHALL …`). Cite a criterion as `N.M`.
 - **Components:** names such as `Edit_Engine` and `Ledger` are defined in the requirements glossary; use them exactly.
@@ -52,7 +53,7 @@ These identifiers link the documents. Keep them consistent.
 Invariants to preserve on every change:
 
 - every requirement criterion is covered by at least one task;
-- every property exists in both the design and the tasks, with identical titles and `Validates` lists;
+- every property that is not retired exists in both the design and the tasks, with identical titles and `Validates` lists;
 - every requirement or property reference points to something that exists;
 - no requirement or task depends on a component from a later milestone;
 - renumbering is a last resort; if you must, update every reference in the same change.

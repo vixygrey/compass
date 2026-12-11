@@ -2,7 +2,7 @@
 
 # ADR-0012: The logbook is hash-chained and anchored in git
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0016](0016-operational-logbook-and-evidence-export.md)
 
 ## Context
 

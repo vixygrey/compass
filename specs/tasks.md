@@ -180,8 +180,8 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 8
   - [ ] 11.1 Implement the Verifier: declared commands, modes, scopes, timeouts with process groups, trimming, and `on_blocking_failure`
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.6, 23.8_
-  - [ ] 11.2 Add the `verify` tool
-    - _Requirements: 2.2, 23.5_
+  - [ ] 11.2 Add the `verify` tool with `change` and `full` scopes
+    - _Requirements: 2.2, 23.5, 23.7_
   - [ ] 11.3 Property test: **Property 27: Verification outcomes follow mode and scope**
     - _Validates: Requirements 23.2, 23.3, 23.4, 23.6_
 
@@ -241,7 +241,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 17.3 Property test: **Property 33: Local-only files are never served**
     - _Validates: Requirements 28.1, 28.3, 28.5_
 
-- [ ] 18. Logbook (M2)
+- [ ] 18. Logbook and evidence export (M2)
   - Depends on: 6, 13
   - [ ] 18.1 Implement hash-chained entries for every required event, without source text or secrets
     - _Requirements: 29.1, 29.2, 29.3, 26.7_
@@ -249,6 +249,10 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 29.4, 29.5_
   - [ ] 18.3 Property test: **Property 34: The logbook is complete and tamper-evident**
     - _Validates: Requirements 29.1, 29.2, 29.3, 29.4_
+  - [ ] 18.4 Implement `compass evidence export` with the versioned record schema, starting points, and `--follow`
+    - _Requirements: 41.1, 41.2, 41.3, 41.4, 41.5, 41.6_
+  - [ ] 18.5 Property test: **Property 44: The evidence export is a faithful projection**
+    - _Validates: Requirements 41.1, 41.2, 41.4, 41.5_
 
 - [ ] 19. MVP release (M2)
   - [ ] 19.1 Complete MVP documentation: install, host setup, configuration reference, rules cookbook, and `doctor` coverage
@@ -329,16 +333,7 @@ Each group lists what it depends on; no task depends on a component from a later
 
 ### M5 Logbook (MLP)
 
-- [ ] 29. Commit provenance (M5)
-  - Depends on: 12, 18
-  - [ ] 29.1 Implement `compass provenance install`, trailer generation by blob hash, `compass provenance <commit>`, and the non-blocking fallback
-    - _Requirements: 37.1, 37.2, 37.3, 37.5_
-  - [ ] 29.2 Run commit-scoped verification from the provenance hook
-    - _Requirements: 23.7_
-  - [ ] 29.3 Implement `compass logbook verify --against-git`
-    - _Requirements: 37.4_
-  - [ ] 29.4 Property test: **Property 42: Provenance resolves to the logbook**
-    - _Validates: Requirements 37.1, 37.2, 37.4_
+- ~~29. Commit provenance (M5)~~ Retired: commit provenance was retired by [ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md). This number is not reused.
 
 - [ ] 30. Policy packs (M5)
   - Depends on: 8, 10
