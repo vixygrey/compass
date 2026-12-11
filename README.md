@@ -1,8 +1,9 @@
 <!-- markdownlint-disable MD013 -->
+<!-- The masthead image deliberately comes before the title, so MD041 (first line must be a heading) does not apply to it. -->
+<!-- markdownlint-disable-next-line MD041 -->
+![Hexward: every line warded. The unicursal hexagram sigil beside the name, over a starfield: grounded reads, edits that can't clobber, rules that hold, never calls a model.](docs/assets/social-preview.png)
 
 # Hexward
-
-![The Hexward sigil: a unicursal hexagram inside a hexagon, with a crescent moon at its heart](docs/assets/sigil.svg)
 
 **Every line warded.**
 
