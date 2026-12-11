@@ -11,6 +11,7 @@
 
 mod connection;
 mod error;
+mod migrations;
 mod read_pool;
 mod writer;
 
@@ -19,8 +20,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub use error::StoreError;
+pub use migrations::SCHEMA_VERSION;
 pub use rusqlite;
 
+use migrations::{MIGRATIONS, Migration};
 use read_pool::ReadPool;
 use writer::Writer;
 
@@ -61,10 +64,32 @@ pub struct Store {
 }
 
 impl Store {
-    /// Opens or creates the database at `path`, starts the Writer_Task, and opens the
-    /// Read_Pool. The directory must already exist.
+    /// Opens or creates the database at `path`, starts the Writer_Task, opens the Read_Pool,
+    /// and brings the schema to [`SCHEMA_VERSION`] by applying each pending migration in its
+    /// own transaction. The directory must already exist.
+    ///
+    /// A store whose schema is newer than [`SCHEMA_VERSION`] is refused with
+    /// [`StoreError::SchemaTooNew`] and left unchanged. A migration that fails is rolled back,
+    /// so the store stays at the last version that applied, and is reported as
+    /// [`StoreError::Migration`].
     pub async fn open(path: impl Into<PathBuf>, config: StoreConfig) -> Result<Self, StoreError> {
-        let path = path.into();
+        Self::open_with(path.into(), config, MIGRATIONS).await
+    }
+
+    /// [`Store::open`] with an explicit migration list, so tests can supply failing ones.
+    pub(crate) async fn open_with(
+        path: PathBuf,
+        config: StoreConfig,
+        migrations: &'static [Migration],
+    ) -> Result<Self, StoreError> {
+        let store = Self::connect(path, config).await?;
+        match store.migrate(migrations).await {
+            Ok(()) => Ok(store),
+            Err(error) => Err(close_after(store.close().await, error)),
+        }
+    }
+
+    async fn connect(path: PathBuf, config: StoreConfig) -> Result<Self, StoreError> {
         // The writer opens first: it switches the file to WAL mode, which the read-only
         // connections then use.
         let writer = Writer::start(
@@ -82,6 +107,29 @@ impl Store {
             writer,
             readers,
         })
+    }
+
+    /// Brings the schema up to the last version in `migrations`, one transaction each.
+    async fn migrate(&self, migrations: &'static [Migration]) -> Result<(), StoreError> {
+        let supported = migrations::supported_version(migrations);
+        let found = self.schema_version().await?;
+        if found > supported {
+            return Err(StoreError::SchemaTooNew {
+                path: self.path.clone(),
+                found,
+                supported,
+            });
+        }
+        for &migration in migrations.iter().filter(|m| m.version > found) {
+            self.write(move |transaction| migrations::apply(transaction, migration))
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// The schema version recorded in the store: 0 for a store with no schema yet.
+    pub async fn schema_version(&self) -> Result<u32, StoreError> {
+        self.read(migrations::read_version).await
     }
 
     /// The database file this store uses.
@@ -136,3 +184,6 @@ fn close_after(closed: Result<(), StoreError>, error: StoreError) -> StoreError 
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod migration_tests;

@@ -74,6 +74,49 @@ pub enum StoreError {
         source: rusqlite::Error,
     },
 
+    /// The store's schema is newer than this binary understands; nothing was changed.
+    #[error(
+        "the store at {} has schema version {found}, but this hexward supports up to version \
+         {supported}; upgrade hexward, or remove .hexward/state.db to rebuild the index (the \
+         logbook is kept in its own file)",
+        path.display()
+    )]
+    SchemaTooNew {
+        path: PathBuf,
+        found: u32,
+        supported: u32,
+    },
+
+    /// The recorded schema version cannot be read.
+    #[error(
+        "the store's schema version is unreadable: {detail}; the file may be damaged, so run \
+         `hexward commune`"
+    )]
+    SchemaCorrupt { detail: String },
+
+    /// A migration failed and was rolled back; the store stays at the previous version.
+    #[error(
+        "migration {version} ({name}) failed and was rolled back, so the store stays at version \
+         {previous}: {source}; this is a bug in Hexward, please report it",
+        previous = version.saturating_sub(1)
+    )]
+    Migration {
+        version: u32,
+        name: &'static str,
+        source: rusqlite::Error,
+    },
+
+    /// A migration found the store at an unexpected version; nothing was changed.
+    #[error(
+        "migration {version} expected the store at version {expected} but found {found}, so it \
+         was not applied; another process may be migrating the same store, so stop it and retry"
+    )]
+    MigrationOutOfOrder {
+        version: u32,
+        expected: u32,
+        found: u32,
+    },
+
     /// Opening failed, and closing what had been opened also failed.
     #[error("{error}; closing the partly opened store then also failed: {close}")]
     CloseAfterFailure {

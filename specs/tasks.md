@@ -22,7 +22,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 19.5, 20.1, 20.5_
   - [x] 1.2 Implement the Writer_Task, Read_Pool, and blocking-call offloading
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  - [ ] 1.3 Implement embedded migrations and schema version checks
+  - [x] 1.3 Implement embedded migrations and schema version checks
     - _Requirements: 3.5, 3.6, 3.7_
   - [ ] 1.4 Property test: **Property 18: Writer order and migration atomicity**
     - _Validates: Requirements 3.2, 3.5, 3.6_
