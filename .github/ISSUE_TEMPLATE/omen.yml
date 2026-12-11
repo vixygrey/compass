@@ -1,0 +1,46 @@
+name: Omen (bug report)
+description: Something in Hexward behaves wrongly. Security problems go through private vulnerability reporting instead.
+title: "omen: "
+labels: ["omen:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an omen. Please describe the problem plainly; security issues belong in private vulnerability reporting (see SECURITY.md), not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence of commands or agent actions that shows the problem.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `hexward --version`, or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, agent host (for example Claude Code) and its version.
+  - type: textarea
+    id: spec
+    attributes:
+      label: Spec items
+      description: Any requirement, property, task, or ADR this touches, if you know.

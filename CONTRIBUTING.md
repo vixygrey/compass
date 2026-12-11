@@ -15,6 +15,13 @@ A change to behavior starts as a change to the documents, and code follows.
 
 When a change touches a decision or a capability, update the source document and every derived document in the same pull request, so they never drift apart.
 
+## The coven
+
+Everyone who takes part follows [The Rede](CODE_OF_CONDUCT.md), the project's code of conduct.
+
+- Report bugs with the **Omen** issue template and request features with the **Petition** template; report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+- Labels carry themed prefixes with plain descriptions: `omen:` for bugs, `petition:` for requests, `ritual:` for docs, CI, and build work, and `hex:` for everything else (`hex:spec`, `hex:adr`, `hex:question`, and so on). `good first issue` and `help wanted` stay plain so GitHub can surface them.
+
 ## Workflow
 
 1. Every change, including documentation, starts with a GitHub issue that states the problem, the acceptance criteria, and the spec items it touches.

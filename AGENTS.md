@@ -74,7 +74,7 @@ Invariants to preserve on every change:
 cargo xtask check
 
 # Markdown lint (must pass); needs Node.js
-npx --yes markdownlint-cli@0.43.0 -c .markdownlint.json -- README.md VISION.md CONTRIBUTING.md SECURITY.md AGENTS.md docs specs
+npx --yes markdownlint-cli@0.43.0 -c .markdownlint.json -- README.md VISION.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md AGENTS.md docs specs
 ```
 
 `cargo xtask check` enforces the invariants above except one: whether a requirement's wording relies on a later milestone's component is checked in review.
