@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <radialGradient id="bg" cx="330" cy="320" r="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b2350"/>
+      <stop offset="0.55" stop-color="#1b1730"/>
+      <stop offset="1" stop-color="#0f0c1d"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="330" cy="320" r="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8a1c4" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#e8a1c4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <circle cx="821" cy="81" r="0.8" fill="#e9e3ff" opacity="0.5"/><circle cx="739" cy="549" r="1.0" fill="#e9e3ff" opacity="0.25"/><circle cx="740" cy="75" r="1.6" fill="#e9e3ff" opacity="0.25"/><circle cx="1212" cy="66" r="1.0" fill="#e9e3ff" opacity="0.5"/><circle cx="858" cy="98" r="1.0" fill="#e9e3ff" opacity="0.5"/><circle cx="976" cy="86" r="1.2" fill="#e9e3ff" opacity="0.7"/><circle cx="386" cy="589" r="0.8" fill="#e9e3ff" opacity="0.7"/><circle cx="1194" cy="83" r="1.2" fill="#e9e3ff" opacity="0.5"/><circle cx="1048" cy="569" r="1.6" fill="#e9e3ff" opacity="0.25"/><circle cx="113" cy="433" r="1.6" fill="#e9e3ff" opacity="0.5"/><circle cx="456" cy="567" r="1.2" fill="#e9e3ff" opacity="0.35"/><circle cx="888" cy="592" r="1.6" fill="#e9e3ff" opacity="0.35"/><circle cx="355" cy="42" r="1.6" fill="#e9e3ff" opacity="0.5"/><circle cx="191" cy="521" r="0.8" fill="#e9e3ff" opacity="0.7"/><circle cx="115" cy="78" r="1.0" fill="#e9e3ff" opacity="0.7"/><circle cx="103" cy="40" r="1.0" fill="#e9e3ff" opacity="0.25"/><circle cx="124" cy="156" r="1.6" fill="#e9e3ff" opacity="0.35"/><circle cx="801" cy="575" r="1.2" fill="#e9e3ff" opacity="0.7"/><circle cx="187" cy="515" r="1.6" fill="#e9e3ff" opacity="0.7"/><circle cx="621" cy="88" r="0.8" fill="#e9e3ff" opacity="0.5"/><circle cx="286" cy="573" r="1.2" fill="#e9e3ff" opacity="0.35"/><circle cx="868" cy="552" r="1.2" fill="#e9e3ff" opacity="0.25"/><circle cx="875" cy="186" r="1.2" fill="#e9e3ff" opacity="0.35"/><circle cx="521" cy="490" r="1.0" fill="#e9e3ff" opacity="0.7"/><circle cx="467" cy="56" r="0.8" fill="#e9e3ff" opacity="0.5"/><circle cx="607" cy="148" r="1.2" fill="#e9e3ff" opacity="0.7"/>
+  <rect x="22" y="22" width="1236" height="596" fill="none" stroke="#d9b45a" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="32" y="32" width="1216" height="576" fill="none" stroke="#d9b45a" stroke-opacity="0.3" stroke-width="1"/>
+  <path d="M 1169.3 72.0 A 26 26 0 1 0 1193.7 108.6 A 22 22 0 1 1 1169.3 72.0 Z" fill="#d9b45a" opacity="0.55"/>
+  <circle cx="330" cy="320" r="250" fill="url(#glow)"/>
+  <polygon points="330.0,115.0 507.5,217.5 507.5,422.5 330.0,525.0 152.5,422.5 152.5,217.5" fill="#1b1730" stroke="#d9b45a" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M 330.0 158.0 L 189.7 401.0 L 470.3 239.0 L 330.0 482.0 L 189.7 239.0 L 470.3 401.0 Z" fill="none" stroke="#e8a1c4" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="330" cy="320" r="52" fill="#1b1730" stroke="#d9b45a" stroke-width="4"/>
+  <path d="M 323.8 284.0 A 36 36 0 1 0 354.2 338.0 A 31 31 0 1 1 323.8 284.0 Z" fill="#d9b45a"/>
+  <text x="600" y="282" font-family="Didot, 'Bodoni 72', Georgia, serif" font-size="128" fill="#d9b45a" letter-spacing="2">Hexward</text>
+  <text x="604" y="358" font-family="Baskerville, Georgia, serif" font-style="italic" font-size="50" fill="#e8a1c4">Every line warded.</text>
+  <line x1="604" y1="392" x2="1150" y2="392" stroke="#d9b45a" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="604" y="438" font-family="Baskerville, Georgia, serif" font-size="27" fill="#e2dcf3">Grounded reads <tspan fill="#d9b45a" font-size="20" dy="-3">✶</tspan><tspan dy="3"> edits that can’t clobber</tspan></text>
+  <text x="604" y="476" font-family="Baskerville, Georgia, serif" font-size="27" fill="#e2dcf3">rules that hold <tspan fill="#d9b45a" font-size="20" dy="-3">✶</tspan><tspan dy="3"> never calls a model</tspan></text>
+  <text x="604" y="530" font-family="Baskerville, Georgia, serif" font-size="21" fill="#9a90c2" letter-spacing="1">An MCP server and Rust library for coding agents</text>
+</svg>
