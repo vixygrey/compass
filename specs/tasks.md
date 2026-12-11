@@ -209,10 +209,12 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 10, 13
   - [ ] 14.1 Implement `compass hook` and the Claude Code adapter at full tier, with timeout fallbacks
     - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7_
-  - [ ] 14.2 Implement `compass init --host` with install plans and diffs, and host tiers in docs and `doctor`
-    - _Requirements: 25.5, 25.6_
+  - [ ] 14.2 Implement `compass init --host` with install plans and diffs, coexistence with other tools' hooks, and host tiers and hook order in docs and `doctor`
+    - _Requirements: 25.5, 25.6, 25.8, 25.9, 25.10_
   - [ ] 14.3 Property test: **Property 29: Hook decisions equal policy**
     - _Validates: Requirements 25.1, 25.2, 25.3, 25.4, 28.4_ (local-only cases are added in M2)
+  - [ ] 14.4 Property test: **Property 45: Host installs preserve other tools' hooks**
+    - _Validates: Requirements 25.8_
 
 - [ ] 15. M1 gate and checkpoint (M1)
   - [ ] 15.1 Run the M1 benchmark gate and record results

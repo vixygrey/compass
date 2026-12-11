@@ -5,7 +5,7 @@
 **Category:** grounding and safety layer for AI coding agents
 **Form:** Rust library, MCP server, CLI, and host hook adapters, shipped as one static binary
 **Works with:** any MCP-capable agent host; full enforcement on hosts with pre-tool hooks
-**Audience:** developers and small teams using coding agents, and teams in regulated industries that need a record of what agents did
+**Audience:** developers and teams using coding agents; teams that need verification evidence pair Compass with TrueNorth MCP
 
 > **Status: design, not shipped software.**
 > Everything here is intended behavior.
@@ -109,7 +109,7 @@ See [roadmap.md](roadmap.md).
 | F18 | Rules engine | M1 | Path rules, structural pattern rules, dependency rules, rewrite limits |
 | F19 | Verification commands | M1 | Project commands, blocking or advisory, after each change or on request; feedback for the agent |
 | F20 | Undo waypoints | M1 | Journal-based undo that never clobbers the developer's edits |
-| F21 | Host hooks and host setup | M1 | `compass hook`, `compass init --host` |
+| F21 | Host hooks and host setup | M1 | `compass hook`, `compass init --host`, coexisting with other tools' hooks |
 | F22 | Approvals | M1 | MCP elicitation, hook ask, `compass approve`, unattended policy |
 | F23 | Secret tokenization | M2 | Reversible per-session tokens, inbound detokenization |
 | F24 | Local-only files | M2 | `privacy.local` paths are never served |
@@ -172,10 +172,11 @@ Honest positioning matters more than a feature list.
   - secret tokenization, local-only files, and a tamper-evident logbook with an evidence export;
   - structural codemods, impact analysis, affected-test selection, and multi-agent leases;
   - a single static binary that works instantly with no language servers, and a deliberate, pleasant user experience.
+- **TrueNorth MCP**, by the same author, is a verification and provenance layer, not a competitor. It proves that a change was test-verified; Compass helps the agent make the change correctly. They meet only at the evidence export and the hook coexistence rules ([ADR-0017](decisions/0017-compass-and-truenorth-boundary.md)).
 - **ast-grep** and similar structural search tools inspire F26; Compass wraps that capability in the same anchors, gates, approvals, and undo as every other edit.
 
 The claim is not that any single capability is unique.
-It is that Compass is the one layer that makes any agent's edits verifiable, governed, and recorded, and that it is a pleasure to use.
+It is that Compass is the one layer that makes any agent's edits grounded, validated, governed, and recorded, and that it is a pleasure to use.
 The benchmark ([roadmap.md](roadmap.md)) exists to prove or disprove the first half of that claim.
 
 ## 6. Experience

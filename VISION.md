@@ -36,6 +36,7 @@ Those are jobs a model cannot do for itself by getting smarter, because they are
 - Not an agent, a chat interface, or a model router. It never calls a model.
 - Not a sandbox. Command isolation belongs to the host agent.
 - Not a memory or skills system. Hosts provide those.
+- Not a provenance or compliance-evidence system. [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp) proves what happened; Compass helps it happen correctly and reports what it did ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
 - Not a cloud service. There is nothing to sign up for.
 
 ## How We Judge Our Work

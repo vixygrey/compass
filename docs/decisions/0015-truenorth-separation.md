@@ -2,7 +2,7 @@
 
 # ADR-0015: TrueNorth MCP is a development tool, not a dependency
 
-**Status:** Accepted (carried forward from the original design)
+**Status:** Superseded by [ADR-0017](0017-compass-and-truenorth-boundary.md)
 
 ## Context
 

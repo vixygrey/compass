@@ -28,6 +28,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 12. Hash-chained operational logbook with an evidence export for provenance tools (ADR-0016).
 13. Voice for people, register for models (ADR-0013).
 14. TOML-only configuration (ADR-0014).
+15. Separate jobs from TrueNorth MCP, meeting only at the evidence export and hook coexistence (ADR-0017).
 
 ## Architecture
 
@@ -331,6 +332,8 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Claude Code is the first full-tier adapter (pre-tool hooks with allow, deny, and ask decisions).
 - `install` returns a plan (files and diffs) that `init --host` shows before writing.
 - Hook calls carry a short timeout (default 2 seconds) and the configured fallback.
+- **Coexistence (ADR-0017):** `install` parses the host's existing configuration, treats every entry Compass did not write as foreign, keeps foreign entries byte-for-byte, inserts Compass's entries before them for the same events, and writes the file only after the developer confirms the shown plan. Compass's entries carry a marker so later installs and `doctor` recognize them.
+- `doctor` reads each configured host's hook configuration, lists foreign entries per event, and reports whether Compass's entries come first.
 
 ### Approval_Gate (`compass-daemon`, Requirement 26)
 
@@ -812,6 +815,12 @@ _For any_ event sequence, the watch display state equals folding the reducer ove
 ### Property 42: Retired
 
 Retired with Requirement 37 by [ADR-0016](../docs/decisions/0016-operational-logbook-and-evidence-export.md). This number is not reused.
+
+### Property 45: Host installs preserve other tools' hooks
+
+_For any_ host configuration containing foreign hook entries, installing Compass leaves every foreign entry byte-for-byte unchanged, places Compass's entries ahead of them for each shared event, and reinstalling produces the same file.
+
+**Validates:** Requirements 25.8
 
 ### Property 43: Stats agree with the logbook
 

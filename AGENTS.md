@@ -88,7 +88,7 @@ These are design commitments, not preferences. Do not work around them.
 - **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0008](docs/decisions/0008-reversible-secret-tokenization.md)).
 - **Configuration is TOML only** ([ADR-0014](docs/decisions/0014-toml-only-config.md)).
 - **Two registers:** developer-facing text comes from the message catalogue in the `crew`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0013](docs/decisions/0013-voice-and-personality.md)).
-- **TrueNorth MCP is not a dependency** ([ADR-0015](docs/decisions/0015-truenorth-separation.md)).
+- **Compass and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Compass makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
 ## When Rust code exists
 
