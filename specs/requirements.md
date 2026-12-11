@@ -83,7 +83,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 
 #### Acceptance Criteria
 
-1. THE Store SHALL keep all structured per-repository state in `.hexward/state.db`, an SQLite database in WAL mode accessed with `rusqlite`.
+1. THE Store SHALL keep all structured per-repository state except the logbook (Requirement 29.6) in `.hexward/state.db`, an SQLite database in WAL mode accessed with `rusqlite`.
 2. THE Writer_Task SHALL perform every write, applying requests in submission order.
 3. THE Read_Pool SHALL serve reads through read-only connections that run concurrently with the Writer_Task.
 4. THE Daemon SHALL run blocking SQLite calls off the async runtime.
