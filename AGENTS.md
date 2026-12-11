@@ -10,8 +10,8 @@ Humans should start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTI
 Hexward is a Rust library, MCP server, CLI, and host hook adapters that give AI coding agents grounded reads, hash-validated edits, deterministic rules, and privacy controls.
 It plugs into existing agent hosts; it is **not** an agent harness ([ADR-0001](docs/decisions/0001-library-and-mcp-server.md)).
 
-**Current status: design only.** The repository contains documentation and specs, no Rust code yet.
-Implementation starts with task 1.1 in [specs/tasks.md](specs/tasks.md).
+**Current status: early implementation.** The Cargo workspace, its crates (stubs until their tasks land), and CI exist (task 1.1); no capability is implemented yet.
+Work proceeds through [specs/tasks.md](specs/tasks.md) in order.
 
 ## Read before you change anything
 
@@ -70,11 +70,15 @@ Invariants to preserve on every change:
 ## Checks to run
 
 ```sh
-# Markdown lint (must pass). Install markdownlint-cli first (npm install -g markdownlint-cli), or prefix with npx.
-markdownlint -c .markdownlint.json -- README.md VISION.md CONTRIBUTING.md SECURITY.md AGENTS.md docs specs
+# Traceability invariants, crate milestone order, and internal links (must pass)
+cargo xtask check
+
+# Markdown lint (must pass); needs Node.js
+npx --yes markdownlint-cli@0.43.0 -c .markdownlint.json -- README.md VISION.md CONTRIBUTING.md SECURITY.md AGENTS.md docs specs
 ```
 
-Traceability scripts are planned in task 1.1. Until they exist, check the invariants above by hand (or with a quick script) before finishing a spec change.
+`cargo xtask check` enforces the invariants above except one: whether a requirement's wording relies on a later milestone's component is checked in review.
+CI runs both commands on every pull request.
 
 ## Product rules that code must honor
 
@@ -90,7 +94,7 @@ These are design commitments, not preferences. Do not work around them.
 - **Two registers:** developer-facing text comes from the message catalogue in the `familiar`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0019](docs/decisions/0019-witchy-voice.md)).
 - **Hexward and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Hexward makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
-## When Rust code exists
+## Rust checks
 
 The workspace layout and crate responsibilities are in [specs/design.md](specs/design.md).
 
