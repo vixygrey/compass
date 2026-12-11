@@ -20,7 +20,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [x] 1.1 Create the Cargo workspace with every crate from the design (later crates as stubs), `rust-toolchain.toml`, and the CI matrix for macOS and Linux
     - Add CI scripts: crate milestone ordering, requirement-to-task coverage, property-to-task coverage, capability-to-requirement coverage, markdownlint, link checking
     - _Requirements: 19.5, 20.1, 20.5_
-  - [ ] 1.2 Implement the Writer_Task, Read_Pool, and blocking-call offloading
+  - [x] 1.2 Implement the Writer_Task, Read_Pool, and blocking-call offloading
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
   - [ ] 1.3 Implement embedded migrations and schema version checks
     - _Requirements: 3.5, 3.6, 3.7_

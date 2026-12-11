@@ -12,5 +12,14 @@ publish = false
 milestone = "M0"
 composition = false
 
+[dependencies]
+rusqlite = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["rt", "sync"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
+
 [lints]
 workspace = true
