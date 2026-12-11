@@ -15,20 +15,24 @@ Property tests use `proptest`; benchmarks use `criterion`.
 ### Key decisions
 
 1. Library and MCP server, not a harness (ADR-0001).
-2. `LINE:HASH` anchors with ledger remapping (ADR-0002).
+2. `LINE:HASH` anchors with ledger remapping (ADR-0023).
 3. Stable symbol keys, re-index by diff (ADR-0003).
 4. One daemon per repository; one writer, pooled readers (ADR-0004).
 5. Verify on read (ADR-0005).
 6. One gate pipeline with a single commit point (ADR-0006).
-7. Enforcement on native tools through host hooks (ADR-0007).
-8. Reversible per-session secret tokenization (ADR-0008).
+7. Enforcement on native tools through host hooks (ADR-0025).
+8. Reversible per-session secret tokenization (ADR-0024).
 9. Journal-based undo; the index is re-derived (ADR-0009).
 10. Tree-sitter first, references labelled by resolution (ADR-0010).
 11. No model calls, no network client (ADR-0011).
-12. Hash-chained operational logbook with an evidence export for provenance tools (ADR-0016).
+12. Hash-chained operational logbook with an evidence export for provenance tools (ADR-0027).
 13. A witchy voice for people, a plain register for models (ADR-0019).
 14. TOML-only configuration (ADR-0014).
 15. Separate jobs from TrueNorth MCP, meeting only at the evidence export and hook coexistence (ADR-0017).
+16. Developer decisions on a channel the agent cannot drive (ADR-0020).
+17. Protected paths for Hexward's and the host's configuration (ADR-0021).
+18. Project trust before declared commands run, and a safety floor (ADR-0022).
+19. Crash recovery from the apply journal (ADR-0026).
 
 ## Architecture
 
@@ -217,6 +221,8 @@ impl Ledger {
 
 - Ledgers live in daemon memory per session and are persisted to `served_lines` on session end and checkpoints so that a reconnecting session with the same label can resume within the retention window.
 - Display prefix length defaults to 4 hex characters.
+- Every served hash is `blake3::keyed_hash(repo_key, bytes)` (Requirement 12.8, ADR-0023). `repo_key` is 32 random bytes created on first start at `<state dir>/hexward/keys/<repo-hash>` with mode `0600`; the daemon loads it once and never serves it. Internal change detection may use plain hashes that never leave the daemon.
+- Relocation groups target lines into contiguous runs and searches offsets in `-window..=window`; a run relocates only when exactly one offset matches every line (Requirement 12.9).
 - `LineMap` is built from `similar` diff operations: unchanged runs shift, deleted and replaced lines drop, inserted lines are recorded from the edit result.
 
 ### Edit_Engine and Pipeline (`hexward-edit`, Requirements 13, 14, 22)
@@ -242,7 +248,7 @@ The Pipeline is a fixed list of gates around one apply step (ADR-0006):
 4. `Privacy` (M2): reject unknown tokens, detokenize known ones, reject edits to local-only files.
 5. `Rules` (M1): compute proposed contents in memory and evaluate rules.
 6. `Approval` (M1).
-7. **Apply:** write each file to a temp file in the same directory, record originals in the journal, rename into place, then in one Writer_Task transaction update files, symbols, refs, ledgers (remap), journal index, and logbook. On a rename failure, restore renamed files from originals and abort the transaction.
+7. **Apply** (ADR-0026): write the apply journal entry (`.hexward/journal/<id>/`, originals plus intended hashes, state `applying`) and `fsync` it; write each file to a temp file in the same directory and `fsync` it; rename into place; then in one Writer_Task transaction update files, symbols, refs, ledgers (remap), and mark the entry `committed`; then append logbook entries (M2). On a rename failure, restore renamed files from originals and abort the transaction. On daemon start, entries still `applying` are rolled back path by path (Requirement 22.8), and committed entries with missing logbook entries are completed.
 8. `Verify` (M1), after apply.
 9. `Annotate` (M3): impact and review.
 
@@ -258,6 +264,9 @@ pub enum Source { Default, User(PathBuf), Project(PathBuf), Pack { name: String,
 - Parse and validate every file against its `schemars` schema before merging; any failure returns `ConfigError { file, key, reason }` and nothing is applied.
 - Packs merge between defaults-plus-user and project config (Requirement 38).
 - A file watcher reloads configuration; an invalid reload keeps the previous configuration and emits a message.
+- Schema fields carry a `safety` marker. When merging, a value from the project or a pack layer that is looser than the defaults-plus-user value for a safety key is dropped and recorded as `Ignored { key, layer, reason: Loosening }`, which `explain` and `doctor` show (Requirement 15.6, ADR-0022). Each safety key defines its order (for example `deny` > `ask` > `allow`).
+- A reload that changes a safety key, when no approved change set caused it, emits a `SafetyKeyChanged` event and, from M2, a logbook entry (Requirement 15.7).
+- Trust: `hexward trust` stores `BLAKE3(canonical declared commands)` per repository in `<state dir>/hexward/trust.toml`; the Verifier compares it before running any project or pack command (Requirement 23.9).
 
 ### Onboarding, Doctor, Sight (`hexward-cli`, Requirement 16)
 
@@ -306,7 +315,7 @@ pub enum Severity { Block, Approve, Warn }
 
 - Pattern rules use `ast-grep-core` patterns over tree-sitter trees of the proposed content; matches are reported with anchors in the proposed file.
 - Dependency rules diff recognized manifests (`Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`, and others) between current and proposed content.
-- Command patterns tokenize shell commands with a POSIX-style lexer and match program names and arguments; the documentation states this is best-effort (ADR-0007).
+- Command patterns tokenize shell commands with a POSIX-style lexer and match program names and arguments; the documentation states this is best-effort (ADR-0025).
 
 ### Verifier (`hexward-rules`, Requirements 23, 31.4, 33.3)
 
@@ -316,7 +325,8 @@ pub enum Severity { Block, Approve, Warn }
 ### Journal (`hexward-edit`, Requirement 24)
 
 - One directory per undo point under `.hexward/journal/<id>/` with original bytes per path (or an absence marker) and a manifest of resulting hashes and inverse non-derived records.
-- Undo computes current hashes; any mismatch triggers an approval-style prompt (keep, undo anyway, cancel); unattended requests cancel.
+- Journal entries are the apply journal entries written from M0 (ADR-0026); from M1 they are kept as undo points.
+- Undo computes current hashes; any mismatch triggers an approval-style prompt (keep, undo anyway, cancel) on the developer decision channel (Requirement 24.7, ADR-0020); unattended requests cancel.
 - Undo itself is applied as a change set through the Pipeline's apply step, producing a new undo point.
 
 ### Hook_Adapter (`hexward-hooks`, Requirement 25)
@@ -332,6 +342,9 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Claude Code is the first full-tier adapter (pre-tool hooks with allow, deny, and ask decisions).
 - `install` returns a plan (files and diffs) that `init --host` shows before writing.
 - Hook calls carry a short timeout (default 2 seconds) and the configured fallback.
+- Writes: any path inside the repository root is in scope (Requirement 25.2), except opaque files, which are checked only against path rules and protected paths (25.12).
+- Fallback without a daemon: the adapter loads configuration files directly (no index needed) and evaluates protected paths and `privacy.local` globs itself (25.4, 28.6, ADR-0025).
+- The daemon serves `Hook` requests as soon as configuration is loaded, before the startup scan completes (25.13).
 - **Coexistence (ADR-0017):** `install` parses the host's existing configuration, treats every entry Hexward did not write as foreign, keeps foreign entries byte-for-byte, inserts Hexward's entries before them for the same events, and writes the file only after the developer confirms the shown plan. Hexward's entries carry a marker so later installs and `doctor` recognize them.
 - `doctor` reads each configured host's hook configuration, lists foreign entries per event, and reports whether Hexward's entries come first.
 
@@ -339,6 +352,8 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 
 - Approval requests have an id, the session, the change set digest, reasons, and a rendering (diff, review from M3).
 - Delivery order: MCP elicitation if the client advertised support; otherwise notify watch subscribers, raise a desktop notification where available, and return `Pending { id }` after the wait.
+- Each request has a 6-character confirmation code from a CSPRNG (ADR-0020). It is rendered only by developer-facing renderers (elicitation, scry, notification, CLI prompt); the model register, the logbook, the evidence export, and event streams for non-interactive clients carry only the id.
+- `hexward approve|deny <id>` (and the undo conflict prompt) open the controlling terminal (`/dev/tty`, `CONIN$` on Windows), refuse to run without one, read the code there, and send it to the daemon, which compares it in constant time. Elicitation and scry decisions are accepted on their own channel without a code.
 - A resubmitted change set with `approval_id` must match the stored digest exactly.
 
 ### Tokenizer and Privacy_Guard (`hexward-privacy`, Requirements 27, 28)
@@ -348,8 +363,16 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Tokenization runs in the response path after all tools; detokenization runs in the Pipeline's privacy gate and codemod rewrites.
 - The ledger hashes original lines (Requirement 27.7).
 - `privacy.local` globs are checked in every serving path and in the hook adapter.
+- Tokens are `⟦secret:TAG:N⟧` (ADR-0024). The vault is keyed by session label and holds a random 2-character base32 `TAG`; it outlives its session for the resume window, then is dropped. Inbound tokens with an unknown `TAG` or `N` reject the change set.
+- Literal `⟦secret:` in source is served as `⟦⟦secret:`; inbound `⟦⟦` decodes to `⟦` before tokens are resolved.
+- Multi-line detections (for example PEM blocks) are replaced one token per line.
 
 ### Logbook (`hexward-privacy`, Requirement 29)
+
+- The logbook is its own database, `.hexward/logbook.db`, opened by the Writer_Task alongside `state.db` (ADR-0027). Appends follow the apply transaction (ADR-0026), because SQLite does not commit atomically across two WAL databases.
+- After each append, the head `(seq, hash)` is written atomically to `<state dir>/hexward/heads/<repo-hash>`; `hexward grimoire anchor` prints it.
+- `verify` also accepts `--head <seq>:<hash>`; a chain shorter than, or disagreeing with, any head is reported as tampered.
+- Change set entries store keyed hashes plus the git blob id of each path before and after; the evidence export carries the blob ids (Requirement 29.8, 41.3).
 
 - Entries are rows in `logbook` with `prev_hash` and `hash = BLAKE3(prev_hash || canonical_json(entry))`.
 - `verify` streams entries in order and recomputes hashes.
@@ -436,6 +459,7 @@ CREATE TABLE served_lines (session_label TEXT NOT NULL, file_id INTEGER NOT NULL
 CREATE TABLE undo points (id INTEGER PRIMARY KEY, session TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL,
   manifest TEXT NOT NULL, undone_by INTEGER);
 
+-- logbook.db (ADR-0027)
 CREATE TABLE logbook (seq INTEGER PRIMARY KEY, at INTEGER NOT NULL, session TEXT, kind TEXT NOT NULL,
   details TEXT NOT NULL, prev_hash BLOB NOT NULL, hash BLOB NOT NULL);
 
@@ -552,6 +576,14 @@ Principles:
 | Logbook chain broken | Report first broken entry | 29.4 |
 | Codemod preview stale | Reject | 30.4 |
 | Enforced lease conflict | Reject, name holder | 35.3 |
+| Range has no unique relocation offset | Reject as stale | 12.9 |
+| Loosening safety value in a committed layer | Ignore it; report in `explain` and `doctor` | 15.6 |
+| Change set touches a protected path | Require approval, or reject for `.hexward/` and `.git/` | 21.8, 21.9 |
+| Apply journal entry left `applying` at start | Roll back; report paths changed since | 22.8 |
+| Untrusted declared command | Skip it; report with a `hexward trust` hint | 23.9, 23.10 |
+| Decision without a developer channel or code | Reject and log | 26.8, 26.9 |
+| Token with unknown tag or number | Reject | 27.10 |
+| Logbook shorter than a recorded head | Report tampering | 29.4 |
 
 ## Testing Strategy
 
@@ -580,9 +612,9 @@ _For any_ sequence of applied change sets on a file, every served entry `(line, 
 
 ### Property 3: Stale edits are rejected or uniquely relocated
 
-_For any_ edit and any external change after serving, the edit is applied only if every target line still has its served hash at its position or at exactly one position within the window; otherwise it is rejected and the file equals the externally changed content.
+_For any_ edit and any external change after serving, the edit is applied only if every contiguous run of target lines still has its served hashes at its position or at exactly one shared offset within the window; otherwise it is rejected and the file equals the externally changed content.
 
-**Validates:** Requirements 12.4, 12.5
+**Validates:** Requirements 12.4, 12.5, 12.9
 
 ### Property 4: Edits match the line model
 
@@ -592,9 +624,9 @@ _For any_ file and valid change set, the resulting files equal applying the same
 
 ### Property 5: Change sets are all or nothing
 
-_For any_ change set and any injected failure point, either every file, index row, ledger, journal entry, and logbook entry reflects the whole set, or every one equals its prior state.
+_For any_ change set and any injected failure point, including a process crash followed by a restart, either every file, index row, ledger, journal entry, and logbook entry reflects the whole set, or every one equals its prior state, except that a path changed after the crash is left as it is and reported.
 
-**Validates:** Requirements 13.2, 22.3, 22.4, 22.5
+**Validates:** Requirements 13.2, 22.3, 22.4, 22.5, 22.7, 22.8
 
 ### Property 6: File operations keep the index one to one
 
@@ -736,9 +768,9 @@ _For any_ change set, undo restores prior file contents and the index; if a file
 
 ### Property 29: Hook decisions equal policy
 
-_For any_ native call and configuration, the hook's decision equals the policy's decision for that call, and an unreachable daemon yields the configured fallback.
+_For any_ native call and configuration, the hook's decision equals the policy's decision for that call, and an unreachable daemon yields the decision computed from configuration alone.
 
-**Validates:** Requirements 25.1, 25.2, 25.3, 25.4, 28.4
+**Validates:** Requirements 25.1, 25.2, 25.3, 25.4, 25.12, 28.4, 28.6
 
 ### Property 30: Approval-required changes never apply unapproved
 
@@ -748,15 +780,15 @@ _For any_ change set requiring approval, nothing is applied without a recorded a
 
 ### Property 31: Tokenization round trips
 
-_For any_ text containing secrets, no served output contains a detected secret, the same secret maps to the same token within a session, and an edit made through tokens writes the original bytes.
+_For any_ text containing secrets and literal token-shaped text, no served output contains a detected secret, served line numbers equal disk line numbers, the same secret maps to the same token within a vault, and an edit made through tokens writes the original bytes.
 
-**Validates:** Requirements 27.1, 27.2, 27.4, 27.7
+**Validates:** Requirements 27.1, 27.2, 27.4, 27.7, 27.8, 27.9
 
 ### Property 32: Unknown tokens are rejected
 
-_For any_ inbound content containing a token-shaped string absent from the session vault, the change set is rejected and nothing is written.
+_For any_ inbound content containing a token-shaped string absent from the session vault, or with an unknown tag or number, the change set is rejected and nothing is written; a token never resolves to a different secret.
 
-**Validates:** Requirements 27.5
+**Validates:** Requirements 27.5, 27.10
 
 ### Property 33: Local-only files are never served
 
@@ -766,9 +798,9 @@ _For any_ tool call and `privacy.local` configuration, no result contains conten
 
 ### Property 34: The logbook is complete and tamper-evident
 
-_For any_ run, every required event has exactly one entry, no entry contains source text or a secret, the chain verifies, and any single modified or deleted entry is detected.
+_For any_ run, every required event has exactly one entry, no entry contains source text, a secret, or a plain content hash other than a git blob id, the chain verifies, and any modified or deleted entry at or before the most recent recorded head is detected.
 
-**Validates:** Requirements 29.1, 29.2, 29.3, 29.4
+**Validates:** Requirements 29.1, 29.2, 29.3, 29.4, 29.7, 29.8
 
 ### Property 35: Codemod preview equals apply
 
@@ -833,6 +865,30 @@ _For any_ logbook, recap and stats figures equal the corresponding aggregations 
 _For any_ logbook and starting point, the export equals the logbook entries of the exported kinds after that point, in sequence order, each carrying the entry's sequence number and chain hash, with no source text or secret value in any record.
 
 **Validates:** Requirements 41.1, 41.2, 41.4, 41.5
+
+### Property 46: Developer decisions need a developer channel
+
+_For any_ approval or undo conflict, no decision is accepted from a non-interactive client or without the matching confirmation code, and the code never appears in a model-facing result, the logbook, the evidence export, or a non-interactive event stream.
+
+**Validates:** Requirements 24.7, 26.8, 26.9
+
+### Property 47: Protected paths change only with approval
+
+_For any_ change set or native call, a change to `hexward.toml`, a pack file, or a host configuration file applies only with a recorded approval, a change to `.hexward/` or `.git/` never applies, and no configuration lowers either.
+
+**Validates:** Requirements 21.8, 21.9, 25.11
+
+### Property 48: Untrusted configuration neither runs commands nor loosens safety
+
+_For any_ layers and trust records, a declared command runs only when its exact declaration is trusted, and every resolved safety key is at least as strict as the value from defaults and user configuration unless a developer-written layer loosens it.
+
+**Validates:** Requirements 15.6, 23.9, 23.10
+
+### Property 49: Served hashes are keyed
+
+_For any_ file and served view, every anchor prefix and file token equals the keyed hash under the repository key, no served value equals the plain hash, and changing the key changes every served hash.
+
+**Validates:** Requirements 12.8
 
 ## Requirement Coverage
 

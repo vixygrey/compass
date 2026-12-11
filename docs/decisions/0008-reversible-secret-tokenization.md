@@ -2,7 +2,7 @@
 
 # ADR-0008: Secrets are tokenized reversibly, per session
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0024](0024-session-tagged-secret-tokens.md)
 
 ## Context
 

@@ -82,10 +82,10 @@ These are design commitments, not preferences. Do not work around them.
 
 - **Hexward never calls a model** and contains no network client or inference code ([ADR-0011](docs/decisions/0011-no-model-calls.md)).
 - **All file changes go through the gate pipeline**, which has a single commit point; nothing touches the working tree before it ([ADR-0006](docs/decisions/0006-gate-pipeline.md)).
-- **Lines are addressed by `LINE:HASH` anchors**; only served lines are editable ([ADR-0002](docs/decisions/0002-line-hash-anchors.md)).
+- **Lines are addressed by `LINE:HASH` anchors**; only served lines are editable ([ADR-0023](docs/decisions/0023-keyed-line-anchors.md)).
 - **Symbols keep stable keys**; re-indexing is a diff, never a replace ([ADR-0003](docs/decisions/0003-stable-symbol-keys.md)).
 - **One daemon per repository owns all state**, with one writer task ([ADR-0004](docs/decisions/0004-per-repo-daemon.md)).
-- **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0008](docs/decisions/0008-reversible-secret-tokenization.md)).
+- **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0024](docs/decisions/0024-session-tagged-secret-tokens.md)).
 - **Configuration is TOML only** ([ADR-0014](docs/decisions/0014-toml-only-config.md)).
 - **Two registers:** developer-facing text comes from the message catalogue in the `familiar`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0019](docs/decisions/0019-witchy-voice.md)).
 - **Hexward and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Hexward makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).

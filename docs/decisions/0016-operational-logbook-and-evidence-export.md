@@ -2,7 +2,7 @@
 
 # ADR-0016: The logbook is an operational record with an evidence export
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0027](0027-logbook-store-and-anchors.md)
 **Supersedes:** [ADR-0012](0012-hash-chained-logbook.md)
 **Refs:** [issue #1](https://github.com/vixygrey/hexward/issues/1)
 

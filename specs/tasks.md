@@ -68,8 +68,8 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 5. Ledger and read tools (M0)
   - Depends on: 2, 4
-  - [ ] 5.1 Implement the Ledger: recording, anchor resolution, prefix configuration, and persistence by session label
-    - _Requirements: 12.1, 12.2, 12.3, 12.7_
+  - [ ] 5.1 Implement the Ledger: recording, anchor resolution, prefix configuration, keyed hashes with the per-repository key, and persistence by session label
+    - _Requirements: 12.1, 12.2, 12.3, 12.7, 12.8_
   - [ ] 5.2 Implement `map` and `outline`, including content and opaque behavior and file tokens
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
   - [ ] 5.3 Implement `read` by range and symbol, with limits and closest-match errors
@@ -90,13 +90,15 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Validates: Requirements 10.1, 10.2, 10.4_
   - [ ] 5.11 Property test: **Property 17: Grep equals a reference scan**
     - _Validates: Requirements 11.1, 11.2, 11.3, 28.2_
+  - [ ] 5.12 Property test: **Property 49: Served hashes are keyed**
+    - _Validates: Requirements 12.8_
 
 - [ ] 6. Editing and the pipeline skeleton (M0)
   - Depends on: 5
   - [ ] 6.1 Implement the Pipeline with the resolve, stale, and apply steps and pass-through slots for later gates
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.6_
-  - [ ] 6.2 Implement stale validation with windowed unique relocation
-    - _Requirements: 12.4, 12.5_
+  - [ ] 6.2 Implement stale validation with windowed unique relocation of contiguous ranges
+    - _Requirements: 12.4, 12.5, 12.9_
   - [ ] 6.3 Implement line edits, file operations, atomic writes, and returned anchors
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7_
   - [ ] 6.4 Implement ledger remapping from applied diffs
@@ -106,17 +108,19 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 6.6 Property test: **Property 2: Served positions stay true after edits**
     - _Validates: Requirements 12.6, 13.6_
   - [ ] 6.7 Property test: **Property 3: Stale edits are rejected or uniquely relocated**
-    - _Validates: Requirements 12.4, 12.5_
+    - _Validates: Requirements 12.4, 12.5, 12.9_
   - [ ] 6.8 Property test: **Property 4: Edits match the line model**
     - _Validates: Requirements 13.1, 13.6, 14.3_
   - [ ] 6.9 Property test: **Property 5: Change sets are all or nothing**
-    - _Validates: Requirements 13.2, 22.3, 22.4, 22.5_
+    - _Validates: Requirements 13.2, 22.3, 22.4, 22.5, 22.7, 22.8_
   - [ ] 6.10 Property test: **Property 6: File operations keep the index one to one**
     - _Validates: Requirements 13.3, 13.4, 13.5_
   - [ ] 6.11 Property test: **Property 7: Symbol edits require a current body**
     - _Validates: Requirements 14.1, 14.2_
   - [ ] 6.12 Property test: **Property 8: The pipeline never touches files before apply**
     - _Validates: Requirements 22.1, 22.2, 22.3, 22.6_
+  - [ ] 6.13 Implement the apply journal and crash recovery on daemon start
+    - _Requirements: 22.7, 22.8_
 
 - [ ] 7. MCP adapter and library (M0)
   - Depends on: 5, 6
@@ -133,8 +137,8 @@ Each group lists what it depends on; no task depends on a component from a later
 
 - [ ] 8. Configuration, voice, onboarding, and health (M0)
   - Depends on: 2 (8.1–8.3), 3 and 7 (8.4–8.6)
-  - [ ] 8.1 Implement the Config_Loader layers, schemas, `explain`, all-or-nothing loading, and live reload
-    - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5_
+  - [ ] 8.1 Implement the Config_Loader layers, schemas, `explain`, all-or-nothing loading, live reload, the safety floor, and safety-key change announcements
+    - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7_
   - [ ] 8.2 Implement the Message_Catalogue with `familiar`, `plain`, and `quiet` voices and the build-time fact check
     - Write the initial catalogue from the examples in docs/experience.md
     - _Requirements: 17.1, 17.2, 17.3_
@@ -175,6 +179,8 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 21.5, 21.6, 21.7_
   - [ ] 10.3 Property test: **Property 26: Rules equal a reference matcher and block before apply**
     - _Validates: Requirements 21.2, 21.3, 21.5, 21.6_
+  - [ ] 10.4 Add protected paths to the Pipeline: approval for configuration and host files, rejection for `.hexward/` and `.git/`
+    - _Requirements: 21.8, 21.9_
 
 - [ ] 11. Verification (M1)
   - Depends on: 6, 8
@@ -184,6 +190,10 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 2.2, 23.5, 23.7_
   - [ ] 11.3 Property test: **Property 27: Verification outcomes follow mode and scope**
     - _Validates: Requirements 23.2, 23.3, 23.4, 23.6_
+  - [ ] 11.4 Implement `hexward trust`, trust checks before running declared commands, and trust recorded by `hexward init`
+    - _Requirements: 16.6, 23.9, 23.10_
+  - [ ] 11.5 Property test: **Property 48: Untrusted configuration neither runs commands nor loosens safety**
+    - _Validates: Requirements 15.6, 23.9, 23.10_
 
 - [ ] 12. Undo (M1)
   - Depends on: 6
@@ -204,17 +214,25 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 26.5, 26.6_
   - [ ] 13.3 Property test: **Property 30: Approval-required changes never apply unapproved**
     - _Validates: Requirements 26.3, 26.4, 26.5, 26.6, 26.7_ (logging is asserted against the in-memory event stream until the logbook lands in M2)
+  - [ ] 13.4 Implement confirmation codes and the developer decision channel for approvals and undo conflicts
+    - _Requirements: 24.7, 26.8, 26.9_
+  - [ ] 13.5 Property test: **Property 46: Developer decisions need a developer channel**
+    - _Validates: Requirements 24.7, 26.8, 26.9_
 
 - [ ] 14. Host hooks (M1)
   - Depends on: 10, 13
   - [ ] 14.1 Implement `hexward hook` and the Claude Code adapter at full tier, with timeout fallbacks
-    - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7_
+    - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7, 25.12, 25.13_
   - [ ] 14.2 Implement `hexward init --host` with install plans and diffs, coexistence with other tools' hooks, and host tiers and hook order in docs and `doctor`
     - _Requirements: 25.5, 25.6, 25.8, 25.9, 25.10_
   - [ ] 14.3 Property test: **Property 29: Hook decisions equal policy**
-    - _Validates: Requirements 25.1, 25.2, 25.3, 25.4, 28.4_ (local-only cases are added in M2)
+    - _Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.12, 28.4, 28.6_ (local-only cases are added in M2)
   - [ ] 14.4 Property test: **Property 45: Host installs preserve other tools' hooks**
     - _Validates: Requirements 25.8_
+  - [ ] 14.5 Deny native writes to protected paths
+    - _Requirements: 25.11_
+  - [ ] 14.6 Property test: **Property 47: Protected paths change only with approval**
+    - _Validates: Requirements 21.8, 21.9, 25.11_
 
 - [ ] 15. M1 gate and checkpoint (M1)
   - [ ] 15.1 Run the M1 benchmark gate and record results
@@ -230,16 +248,18 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 16.2 Add tokenization to the response path and detokenization and unknown-token rejection to the Pipeline; hash original lines in the Ledger
     - _Requirements: 27.4, 27.5, 27.7_
   - [ ] 16.3 Property test: **Property 31: Tokenization round trips**
-    - _Validates: Requirements 27.1, 27.2, 27.4, 27.7_
+    - _Validates: Requirements 27.1, 27.2, 27.4, 27.7, 27.8, 27.9_
   - [ ] 16.4 Property test: **Property 32: Unknown tokens are rejected**
-    - _Validates: Requirements 27.5_
+    - _Validates: Requirements 27.5, 27.10_
+  - [ ] 16.5 Implement vault tags with resume-window retention, literal token escaping, and per-line tokenization of multi-line secrets
+    - _Requirements: 27.8, 27.9, 27.10_
 
 - [ ] 17. Local-only files (M2)
   - Depends on: 5, 14
   - [ ] 17.1 Implement withheld notices in every serving path, grep exclusion counts, and edit rejection
     - _Requirements: 28.1, 28.2, 28.3, 28.5_
-  - [ ] 17.2 Extend the hook adapter to deny native reads of local-only files
-    - _Requirements: 28.4_
+  - [ ] 17.2 Extend the hook adapter to deny native reads of local-only files, also from configuration alone when the daemon is unreachable
+    - _Requirements: 28.4, 28.6_
   - [ ] 17.3 Property test: **Property 33: Local-only files are never served**
     - _Validates: Requirements 28.1, 28.3, 28.5_
 
@@ -250,11 +270,13 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 18.2 Implement `hexward grimoire`, filters, export, and `verify`
     - _Requirements: 29.4, 29.5_
   - [ ] 18.3 Property test: **Property 34: The logbook is complete and tamper-evident**
-    - _Validates: Requirements 29.1, 29.2, 29.3, 29.4_
+    - _Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.7, 29.8_
   - [ ] 18.4 Implement `hexward evidence export` with the versioned record schema, starting points, and `--follow`
     - _Requirements: 41.1, 41.2, 41.3, 41.4, 41.5, 41.6_
   - [ ] 18.5 Property test: **Property 44: The evidence export is a faithful projection**
     - _Validates: Requirements 41.1, 41.2, 41.4, 41.5_
+  - [ ] 18.6 Keep the logbook in its own store, record chain heads outside the repository, and add `hexward grimoire anchor` and head checks in `verify`
+    - _Requirements: 29.4, 29.6, 29.7, 29.8_
 
 - [ ] 19. MVP release (M2)
   - [ ] 19.1 Complete MVP documentation: install, host setup, configuration reference, rules cookbook, and `doctor` coverage
