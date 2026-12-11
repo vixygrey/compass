@@ -1,0 +1,16 @@
+[package]
+name = "hexward-approvals"
+description = "Approval_Gate and confirmation codes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[package.metadata.hexward]
+milestone = "M1"
+composition = false
+
+[lints]
+workspace = true

@@ -1,0 +1,16 @@
+[package]
+name = "hexward-edit"
+description = "Ledger, anchors, Edit_Engine, the Pipeline with its Gate and ApplyObserver traits, the apply journal, and the Journal for undo."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[package.metadata.hexward]
+milestone = "M0"
+composition = false
+
+[lints]
+workspace = true

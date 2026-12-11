@@ -1,0 +1,16 @@
+[package]
+name = "hexward-index"
+description = "Walker, tiers, grammars, symbols, references, Outliner, Grounding_Service, Ref_Graph, and Index_Validator."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[package.metadata.hexward]
+milestone = "M0"
+composition = false
+
+[lints]
+workspace = true

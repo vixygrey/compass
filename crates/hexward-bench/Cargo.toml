@@ -1,0 +1,16 @@
+[package]
+name = "hexward-bench"
+description = "Fixture corpus, task suite runner, criterion benches, and test-support generators."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[package.metadata.hexward]
+milestone = "M0"
+composition = true
+
+[lints]
+workspace = true
