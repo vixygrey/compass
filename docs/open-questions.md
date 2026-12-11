@@ -29,7 +29,7 @@ Answered per host as adapters are built; the support tier of each host is publis
 ## Is MCP elicitation available enough for approvals?
 
 Approvals use MCP elicitation where the client supports it, the hook "ask" decision where the host supports it, and `hexward approve` or `hexward scry` otherwise.
-Answered in M1 by testing each target host.
+Answered in M1 by testing each target host, including each host's MCP tool timeout, which bounds how long an approval can wait before returning a pending result (default 30 seconds).
 
 ## How good is reference resolution from syntax alone?
 
@@ -50,3 +50,10 @@ Answered after the MLP by measuring how often agents fail to find code that `map
 
 Named pipes and Windows file notifications behave differently.
 Answered in M5 by the cross-platform integration tests.
+
+## How do host sessions and subagents map to Hexward sessions?
+
+A Hexward session is one MCP connection.
+Some hosts run subagents over the same connection, so they share one ledger and cannot hold leases against each other, and hook payloads carry the host's session id rather than Hexward's.
+Hook policy does not depend on sessions, so enforcement is unaffected.
+Answered in M1 by recording which hosts expose session and subagent ids in MCP requests and hook payloads, and in M4 by deciding whether leases need a per-call agent field.

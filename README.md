@@ -48,7 +48,7 @@ src/billing/invoice.rs  (rust, 214 lines, 9 symbols)
   18:c81a      pub fn total(&self) -> Money { … 11 lines }
   31:5f90      pub fn apply_discount(&mut self, pct: Percent) -> Result<(), BillingError> { … 23 lines }
   56:d13c  }
-hint: read(symbol: "Invoice::apply_discount") to see a body.
+hint: read(symbol: "Invoice.apply_discount") to see a body.
 ```
 
 And when something it tried is unsafe:

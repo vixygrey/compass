@@ -55,6 +55,9 @@ Components named in criteria:
 6. THE Session_Manager SHALL create one session per client connection, with its own ledger and an optional label shown in user-facing output, and SHALL let components from later milestones attach their own per-session state.
 7. WHEN no client has been connected for the configured idle period (default 10 minutes), THE Daemon SHALL checkpoint the store and exit.
 8. WHEN a session ends, THE Session_Manager SHALL notify every component that attached per-session state, so that each releases it (for example the token vault in Requirement 27.10 and leases in Requirement 35.6).
+9. IF a client opens a session with a label that a live session holds, THEN THE Session_Manager SHALL reject it with a typed error naming the label.
+10. THE Daemon SHALL take the repository root to be the nearest ancestor directory containing `hexward.toml`, otherwise the root of the git work tree (including a linked worktree, whose `.git` is a file), otherwise the directory where `hexward init` runs; nested work trees such as submodules are separate repositories and are excluded from their parent.
+11. WHEN a client finds a running Daemon from a different build, THE client SHALL connect if their protocol versions are compatible, ask the Daemon to restart from the client's build once no session is connected, and otherwise fail with a typed error naming both versions.
 
 ### Requirement 2: MCP server and result envelope (M0)
 
@@ -118,6 +121,7 @@ Components named in criteria:
 5. WHEN a deleted and an inserted symbol in one re-index share a body hash, THE Indexer SHALL record a rename and keep the row.
 6. THE Hexward binary SHALL statically link the curated grammar set named in ADR-0010.
 7. THE Indexer SHALL mark exported symbols, so that public API changes can be detected.
+8. THE Indexer SHALL give every symbol a reference of the form `PATH#SCOPE.NAME`, with `[n]` after the name when its ordinal is not zero, and every tool result that mentions a symbol SHALL include its reference ([ADR-0029](../docs/decisions/0029-symbol-references.md)).
 
 ### Requirement 6: Freshness (M0)
 
@@ -129,7 +133,7 @@ Components named in criteria:
 
 1. WHEN the Daemon starts, THE Index_Validator SHALL compare each indexed file's size and modification time with stored values, hash only files that differ, and re-index only files whose hash changed.
 2. WHEN the filesystem reports a change to a tracked file, THE Index_Validator SHALL re-validate that file.
-3. WHEN `.git/HEAD` or a ref it points at changes, THE Index_Validator SHALL re-validate the files git reports as changed between the old and new commits, falling back to a full stat scan when that list is unavailable.
+3. WHEN the repository's `HEAD` (found through the git directory, which a linked worktree names in its `.git` file) or a ref it points at changes, THE Index_Validator SHALL re-validate the files git reports as changed between the old and new commits, falling back to a full stat scan when that list is unavailable.
 4. WHEN any tool is about to return a file's lines, outline, symbols, or references, THE Index_Validator SHALL check that file's size and modification time and re-index it first if they changed.
 5. WHILE a bulk re-validation is running, THE Index_Validator SHALL make a query touching a pending file wait for it, up to a configured timeout, after which the query fails with a typed error.
 6. WHERE a path is configured as having unreliable timestamps, THE Index_Validator SHALL compare file hashes instead.
@@ -145,10 +149,10 @@ Components named in criteria:
 #### Acceptance Criteria
 
 1. WHEN the agent calls `map`, THE Grounding_Service SHALL return languages, file counts per tier, top-level modules or packages, and likely entry points, within a configured size limit.
-2. WHEN the agent calls `outline` for a full-tier file, THE Outliner SHALL return every signature, type, import, and top-level declaration line with its anchor and replace each body with a placeholder naming the symbol and its line count.
+2. WHEN the agent calls `outline` for a full-tier file, THE Outliner SHALL return every line outside the bodies of functions, methods, and other callable symbols with its anchor (signatures, types and their fields, imports, comments, attributes, and top-level statements), and SHALL replace each such body with a placeholder naming the symbol's reference and its line count.
 3. WHEN the agent calls `outline` for a content-tier file, THE Outliner SHALL return the first lines up to a configured limit with anchors and a notice that no outline is available.
 4. THE Outliner SHALL include the file token in every outline.
-5. WHEN the agent calls `outline` for an opaque file, THE Outliner SHALL return its path, size, and the reason it is opaque.
+5. WHEN the agent calls `outline` for an opaque file, THE Outliner SHALL return its path, size, the reason it is opaque, and a hint that the host's native tools can read and write it.
 
 ### Requirement 8: Read (M0)
 
@@ -159,7 +163,7 @@ Components named in criteria:
 #### Acceptance Criteria
 
 1. WHEN the agent calls `read` with a path and line range, THE Grounding_Service SHALL return those lines with anchors and the file token.
-2. WHEN the agent calls `read` with a symbol, THE Grounding_Service SHALL return that symbol's full source span with anchors and the file token.
+2. WHEN the agent calls `read` with a symbol reference (Requirement 5.8), THE Grounding_Service SHALL return that symbol's full source span with anchors and the file token.
 3. WHEN a requested range exceeds the configured maximum, THE Grounding_Service SHALL return the maximum and a notice with a hint to continue.
 4. IF the requested path or symbol does not exist, THEN THE Grounding_Service SHALL return a typed error with the closest existing matches.
 
@@ -175,6 +179,7 @@ Components named in criteria:
 2. WHEN the name is not present, THE Grounding_Service SHALL report that it is not in the index and return up to five closest existing names, ranked exact, case-insensitive, then by edit distance.
 3. WHERE content-tier files exist that could contain the name, THE Grounding_Service SHALL include a hint to use `grep` instead of asserting the symbol does not exist.
 4. THE Grounding_Service SHALL return suggestions drawn only from existing symbols.
+5. WHEN a tool receives a symbol reference without its path, or only a name, THE Grounding_Service SHALL resolve it if exactly one symbol matches, and otherwise return a typed error listing every candidate's full reference.
 
 ### Requirement 10: References (M0)
 
@@ -220,6 +225,7 @@ Components named in criteria:
 7. THE Ledger SHALL decide line identity by line position and full hash together, never by prefix alone.
 8. THE Ledger SHALL compute every hash that leaves the Daemon (anchor prefixes and file tokens) as a keyed BLAKE3 hash, with a per-repository key stored outside the repository, readable only by the current user, and never served.
 9. WHEN a contiguous range of target lines does not match at its served position, THE Edit_Engine SHALL relocate the whole range by one offset, only if exactly one offset within the window matches every line in the range, and otherwise reject the edit as stale.
+10. WHEN a session ends, THE Ledger SHALL persist its served lines under the session's label for the configured resume window (default 1 hour), and WHEN a session with that label opens within the window, THE Ledger SHALL restore them, dropping every entry for a file whose current file token differs from the persisted one.
 
 ### Requirement 13: Change sets (M0)
 
@@ -245,7 +251,7 @@ Components named in criteria:
 
 #### Acceptance Criteria
 
-1. THE Edit_Engine SHALL accept `replace_symbol`, `insert_before_symbol`, and `insert_after_symbol` operations naming a symbol key.
+1. THE Edit_Engine SHALL accept `replace_symbol`, `insert_before_symbol`, and `insert_after_symbol` operations naming a symbol by its reference (Requirement 5.8).
 2. WHEN a symbol operation is validated, THE Edit_Engine SHALL require that the symbol's body hash equals the body hash at the time it was last served to the session.
 3. THE Edit_Engine SHALL apply symbol operations as ordinary line edits inside the change set, through the same Pipeline.
 
@@ -374,6 +380,7 @@ Components named in criteria:
 6. THE Pipeline SHALL be the only path by which Hexward changes a file.
 7. THE Pipeline SHALL durably write an apply journal entry with the original content or absence and the intended content hash of every touched path before renaming any file into place ([ADR-0026](../docs/decisions/0026-apply-journal-recovery.md)).
 8. WHEN the Daemon starts and finds an apply journal entry that never committed, THE Pipeline SHALL restore each touched path whose content equals the intended content to its original, leave paths that already hold their original, and report any other path for the Developer to resolve without overwriting it.
+9. WHILE a change set is being applied, THE Index_Validator SHALL defer re-validation of its paths until the apply transaction commits, and then treat only content that differs from the committed result as an external change.
 
 ### Requirement 23: Verification commands (M1)
 
@@ -393,6 +400,7 @@ Components named in criteria:
 8. THE Verifier SHALL run commands in the repository root with the Developer's environment, and THE documentation SHALL state that they run with the Developer's privileges.
 9. THE Verifier SHALL NOT run a command declared in project configuration or a policy pack until the Developer has trusted that exact declaration with `hexward trust`, and SHALL report each untrusted command as skipped with a hint ([ADR-0022](../docs/decisions/0022-project-trust.md)).
 10. WHEN a declared command changes, THE Verifier SHALL treat it as untrusted until the Developer trusts it again.
+11. WHERE a change-scoped command sets `wait = false`, THE Verifier SHALL run it in the background, return the edit result with a pending verification id, and deliver the outcome in the session's next tool result and through `verify`.
 
 ### Requirement 24: Undo points (M1)
 
@@ -432,6 +440,7 @@ Components named in criteria:
 11. WHEN a native tool would write a protected path (Requirement 21.8 and 21.9), THE Hook_Adapter SHALL deny it.
 12. WHEN a native tool would write an opaque file, THE Hook_Adapter SHALL allow it unless a path rule or protected path forbids it.
 13. WHEN a hook call starts the Daemon, THE Daemon SHALL answer hook decisions once configuration is loaded, without waiting for the startup scan.
+14. THE Hook_Adapter SHALL make decisions that do not depend on which Hexward session, if any, the host's session belongs to, and SHALL record the host's session identifier with each decision when the payload carries one.
 
 ### Requirement 26: Approvals (M1)
 
@@ -443,13 +452,14 @@ Components named in criteria:
 
 1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `hexward scry` (M4), a desktop notification where available, and the edit result.
 2. THE Approval_Gate SHALL present the operation, paths, the rules that required approval, and a diff or review summary (M3).
-3. WHILE an approval is pending, THE Approval_Gate SHALL hold the change set unapplied for up to the configured wait (default 120 seconds) and then return a pending result with an approval id.
+3. WHILE an approval is pending, THE Approval_Gate SHALL hold the change set unapplied for up to the configured wait (default 30 seconds, below common host tool timeouts) and then return a pending result with an approval id.
 4. WHEN the Developer runs `hexward approve <id>` or `hexward deny <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
 5. WHERE no Developer can answer (no interactive client and `approvals.unattended = "deny"`, the default), THE Approval_Gate SHALL deny the change set.
 6. WHERE configuration pre-authorizes an operation class for unattended runs, THE Approval_Gate SHALL approve that class without asking and record it.
 7. THE Approval_Gate SHALL record every request and decision in the logbook (M2).
 8. THE Approval_Gate SHALL accept a decision only from an MCP elicitation answered in the host's interface, an interactive `hexward scry`, or `hexward approve` or `hexward deny` run with a controlling terminal after the Developer types the request's confirmation code ([ADR-0020](../docs/decisions/0020-developer-decision-channel.md)).
 9. THE Approval_Gate SHALL show the confirmation code only on developer-facing channels and SHALL NOT include it in any model-facing result, the logbook, the evidence export, or events sent to non-interactive clients; a decision arriving any other way SHALL be rejected and logged.
+10. THE Approval_Gate SHALL expire a pending approval after the configured lifetime (default 15 minutes), after which a resubmission with its id is rejected as expired.
 
 ### Requirement 27: Secret tokenization (M2)
 
@@ -511,8 +521,8 @@ Components named in criteria:
 #### Acceptance Criteria
 
 1. WHEN the agent calls `apply_pattern` with a language, a structural pattern, a rewrite template, and a scope, THE Codemod_Engine SHALL find every match in full-tier files of that language within the scope.
-2. WHEN `dry_run` is set (the default), THE Codemod_Engine SHALL return each match with its anchors and the proposed replacement, and record the matched lines as served.
-3. WHEN the agent applies a codemod, THE Codemod_Engine SHALL build one change set and submit it through the Pipeline.
+2. WHEN `dry_run` is set (the default), THE Codemod_Engine SHALL return a preview id and each match with its anchors and the proposed replacement, and record the matched lines as served.
+3. WHEN the agent applies a codemod by its preview id, THE Codemod_Engine SHALL build one change set from that preview and submit it through the Pipeline.
 4. THE Codemod_Engine SHALL apply exactly the replacements shown in the preview, and IF any matched file changed since the preview, THEN the change set SHALL be rejected as stale.
 5. WHERE the number of files affected exceeds the configured threshold, THE Pipeline SHALL require approval.
 
@@ -565,9 +575,10 @@ Components named in criteria:
 #### Acceptance Criteria
 
 1. WHEN the agent calls `context` with a target (symbol, file, or anchor) and a token budget, THE Context_Builder SHALL return the target's source, outlines of its direct callers and callees, related tests, and recent commits touching it, ranked by relevance.
-2. THE Context_Builder SHALL estimate tokens with the reference tokenizer and return the highest-ranked items that fit within the budget.
+2. THE Context_Builder SHALL estimate tokens with the reference tokenizer, return the highest-ranked items that fit within the budget, and label the token count as an estimate.
 3. THE Context_Builder SHALL report which items were omitted and the budget each would need.
 4. THE Context_Builder SHALL rank deterministically from reference distance, resolution, and recent change history.
+5. THE Context_Builder SHALL draw recent change history from per-file commit records that the Indexer keeps for the last configured number of commits (default 500), read with `gitoxide` and updated when `HEAD` moves.
 
 ### Requirement 35: Leases (M4)
 

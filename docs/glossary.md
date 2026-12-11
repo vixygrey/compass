@@ -24,6 +24,9 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Tier** (`Tier`): how a file is indexed. *Full*: a grammar exists, so symbols and references are extracted. *Content*: text without a grammar, served and editable but without symbols. *Opaque*: binary, generated, or oversized, tracked by path only.
 - **Symbol key** (`Symbol_Key`): the stable identity of a symbol: file, kind, qualified path, and ordinal ([ADR-0003](decisions/0003-stable-symbol-keys.md)).
 - **Body hash:** the BLAKE3 hash of a symbol's source span.
+- **Symbol reference:** the text form of a symbol that tools serve and accept, such as `src/billing/invoice.rs#Invoice.apply_discount` ([ADR-0029](decisions/0029-symbol-references.md)).
+- **Racy file:** a file modified so recently that its timestamp cannot prove it unchanged, so it is hashed on every check ([ADR-0028](decisions/0028-racy-freshness.md)).
+- **Reference tokenizer:** `cl100k_base`, used to estimate token counts; host models tokenize differently, so every count is an estimate.
 - **Reference resolution:** `exact`, `name_match`, or `unresolved`, stating how precisely a reference was matched to a definition.
 - **Freshness** (`Index_Validator`): keeping the index equal to the files on disk ([ADR-0028](decisions/0028-racy-freshness.md)).
 - **Verify on read:** checking each file in a result against disk before returning it.
@@ -33,6 +36,7 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 
 - **Anchor** (`Anchor`): a `LINE:PREFIX` tag on a served line, for example `142:a3f9` ([ADR-0023](decisions/0023-keyed-line-anchors.md)).
 - **Served line:** a line some tool returned to a session. Only served lines can be edited.
+- **Resume window:** how long a disconnected session's served lines and vault are kept for a session that reconnects with the same label (default 1 hour).
 - **Ledger** (`Ledger`): the per-session record of served lines (line number and full hash), remapped after every applied edit.
 - **File token:** the file-level hash served with any file view; required to delete a file.
 - **Relocation:** accepting an anchor whose line moved, when exactly one line within the window has the served hash.

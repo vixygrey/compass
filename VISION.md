@@ -27,7 +27,7 @@ Those are jobs a model cannot do for itself by getting smarter, because they are
 - **Safety has to be visible to be trusted.** A caught stale edit, a rule that held, a secret that never left: Hexward makes these moments visible, because a developer who sees the guardrails working trusts the agent more.
 - **Personality is a feature.** A tool people spend all day beside should be pleasant. Hexward has a voice: warm, watchful, a little witchy, never in the way. Charm never hides information, and it can always be turned down.
 - **Two audiences, two registers.** Developers get a friendly, readable experience. Models get terse, structured, token-lean output with recovery hints. Neither is ever served the other's register.
-- **Local by default.** Hexward runs on the developer's machine and sends nothing anywhere. It cannot control what the host agent sends to its model, so it controls what it serves: secrets are tokenized and local-only files are withheld.
+- **Local by default.** Hexward runs on the developer's machine and sends nothing anywhere. The one exception is `hexward pack add <git URL>`, which asks the system `git` to fetch a pack the developer named. It cannot control what the host agent sends to its model, so it controls what it serves: secrets are tokenized and local-only files are withheld.
 - **Measure, don't assume.** Every claim about saved tokens, fewer failed edits, or faster loops is checked by a benchmark that runs agents with and without Hexward. Features that don't measurably help get cut.
 - **Small and complete beats large and partial.** Hexward is useful from its first milestone and stays small enough for one person to understand.
 

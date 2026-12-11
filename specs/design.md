@@ -33,6 +33,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 17. Protected paths for Hexward's and the host's configuration (ADR-0021).
 18. Project trust before declared commands run, and a safety floor (ADR-0022).
 19. Crash recovery from the apply journal (ADR-0026).
+20. Symbols named by served text references (ADR-0029).
 
 ## Architecture
 
@@ -162,7 +163,10 @@ pub struct Session { id: SessionId, label: Option<String>, client: ClientKind, l
 ```
 
 - Startup: take `.hexward/daemon.lock` (holder PID and process start time; a dead holder or reused PID is stale), open the store, run migrations, load configuration, bind the endpoint, then run the startup scan (Requirement 6.1) in the background; hook decisions are answered as soon as configuration is loaded (Requirement 25.13).
+- The root is found per Requirement 1.10 before anything else; each linked worktree and submodule gets its own daemon.
 - Clients that find no daemon spawn `hexward daemon --repo <root>` detached and retry the connection with backoff.
+- `Hello` carries the client's build id and protocol version. On a build mismatch with compatible protocols the client connects and sends `Admin::RestartWhenIdle`, so the daemon re-executes from the newer binary once no session is connected; incompatible protocols fail with both versions (Requirement 1.11).
+- Session labels come from `hexward mcp --label <name>` or `HEXWARD_SESSION_LABEL`; without one a session gets a random label and cannot resume. A label held by a live session is rejected (Requirement 1.9).
 - Idle exit after the configured period with no clients: checkpoint WAL, release the lock, emit a "circle closed" message to any log subscriber.
 - `Engine` is the shared core used identically by the daemon and the library's embedded mode (Requirement 18.4).
 
@@ -203,11 +207,13 @@ impl IndexValidator {
 
 - `verify` stats each file; a size or mtime difference (or any difference for always-hash paths) triggers a hash comparison; a hash difference triggers `index_file` and `Ledger::drop_external(file)`.
 - During bulk scans, pending files are in a `PendingSet`; `verify` awaits them up to the configured timeout.
+- The Pipeline adds a change set's paths to an `InFlight` set before its first rename and removes them after the apply transaction commits. Events for in-flight paths are queued and re-checked after commit against the committed hashes, so Hexward's own writes never look external (Requirement 22.9).
 - Changes made by the Pipeline update stored size, mtime, and hash in the apply transaction, so they never look external.
 
 ### Outliner, Grounding_Service, Ref_Graph (`hexward-index`, Requirements 7–10)
 
-- `outline(file)` returns `ServedLine { line, hash, text }` for declaration lines and `Placeholder { symbol, lines }` for bodies, plus `file_token`.
+- `outline(file)` returns `ServedLine { line, hash, text }` for every line outside callable bodies and `Placeholder { reference, lines }` for each callable body, plus `file_token` (Requirement 7.2); replacing placeholders with bodies reconstructs the file (Property 14).
+- References (ADR-0029) are rendered from `SymbolKey` plus the file path by a per-language scope mapping kept beside each grammar's queries. `SymbolRef::parse` accepts full and short forms; resolution of a short form succeeds only on a unique match (Requirement 9.5).
 - `find_symbol(name)`: exact, case-insensitive, then Damerau–Levenshtein ranking over the `symbols_name` index; a miss returns `NotInIndex { suggestions, grep_hint }`.
 - `refs(symbol, dir, depth)`: recursive CTE over `refs` bounded by depth and `limit`; returns edges with resolution.
 
@@ -230,7 +236,7 @@ impl Ledger {
 }
 ```
 
-- Ledgers live in daemon memory per session and are persisted to `served_lines` on session end and checkpoints so that a reconnecting session with the same label can resume within the retention window.
+- Ledgers live in daemon memory per session and are persisted to `served_lines` on session end and checkpoints, so that a session that reconnects with the same label within `sessions.resume_window` (default 1 hour) resumes them; on resume, entries for files whose current file token differs from the persisted one are dropped (Requirement 12.10).
 - Display prefix length defaults to 4 hex characters.
 - Every served hash is `blake3::keyed_hash(repo_key, bytes)` (Requirement 12.8, ADR-0023). `repo_key` is 32 random bytes created on first start at `<state dir>/hexward/keys/<repo-hash>` with mode `0600`; the daemon loads it once and never serves it. Internal change detection may use plain hashes that never leave the daemon.
 - Relocation groups target lines into contiguous runs and searches offsets in `-window..=window`; a run relocates only when exactly one offset matches every line (Requirement 12.9).
@@ -331,11 +337,12 @@ pub enum Severity { Block, Approve, Warn }
 ### Verifier (`hexward-rules`, Requirements 23, 31.4, 33.3)
 
 - Each command runs via the platform shell in its own process group, with the configured timeout; output is captured, trimmed, and passed to the Diagnostics_Mapper from M3.
+- Commands with `wait = false` run on a background task; the edit result carries `verification: Pending { id }`, and the outcome is attached as a notice to the session's next tool result and returned by `verify` (Requirement 23.11).
 - Selection template example: `cargo test {tests}` where `{tests}` expands to affected test names; without a template, the full command runs.
 
 ### Journal (`hexward-edit`, Requirement 24)
 
-- One directory per undo point under `.hexward/journal/<id>/` with original bytes per path (or an absence marker) and a manifest of resulting hashes and inverse non-derived records.
+- One directory per undo point under `.hexward/journal/<id>/` with original bytes per path (or an absence marker) and a manifest of resulting hashes, resulting git blob ids (for the logbook and the evidence export), and inverse non-derived records.
 - Journal entries are the apply journal entries written from M0 (ADR-0026); from M1 they are kept as undo points.
 - Undo computes current hashes; any mismatch triggers an approval-style prompt (keep, undo anyway, cancel) on the developer decision channel (Requirement 24.7, ADR-0020); unattended requests cancel.
 - Undo itself is applied as a change set through the Pipeline: its conflict check replaces the stale check, then the lease, privacy, rules, and approval gates run as for any change set, and the apply step produces a new undo point (Requirement 24.8).
@@ -351,6 +358,7 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 ```
 
 - Claude Code is the first full-tier adapter (pre-tool hooks with allow, deny, and ask decisions).
+- Hook policy never depends on Hexward sessions; the host's session id from the payload, when present, is recorded with the decision (Requirement 25.14).
 - `install` returns a plan (files and diffs) that `init --host` shows before writing.
 - Hook calls carry a short timeout (default 2 seconds) and the configured fallback.
 - Writes: any path inside the repository root is in scope (Requirement 25.2), except opaque files, which are checked only against path rules and protected paths (25.12).
@@ -361,7 +369,7 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 
 ### Approval_Gate (`hexward-approvals`, Requirement 26)
 
-- Approval requests have an id, the session, the change set digest, reasons, and a rendering (diff, review from M3).
+- Approval requests have an id, the session, the change set digest, reasons, a rendering (diff, review from M3), and `expires_at` (default 15 minutes after the request, Requirement 26.10). The wait before a pending result defaults to 30 seconds so that hosts with 60-second tool timeouts get a result.
 - Delivery order: MCP elicitation if the client advertised support; otherwise notify watch subscribers, raise a desktop notification where available, and return `Pending { id }` after the wait.
 - Each request has a 6-character confirmation code from a CSPRNG (ADR-0020). It is rendered only by developer-facing renderers (elicitation, scry, notification, CLI prompt); the model register, the logbook, the evidence export, and event streams for non-interactive clients carry only the id.
 - `hexward approve|deny <id>` (and the undo conflict prompt) open the controlling terminal (`/dev/tty`, `CONIN$` on Windows), refuse to run without one, read the code there, and send it to the daemon, which compares it in constant time. Elicitation and scry decisions are accepted on their own channel without a code.
@@ -402,7 +410,7 @@ pub enum EvidenceKind { ChangeSet, Undo, RuleResult, Approval, Verification, Hoo
 
 ### Insight (`hexward-insight`, Requirements 30–34)
 
-- **Codemod_Engine:** `ast-grep-core` pattern and rewrite over full-tier files; a preview is a list of `(path, matched ServedLines, replacement)`; apply converts each match into `LineEdit::Replace` with the served anchors.
+- **Codemod_Engine:** `ast-grep-core` pattern and rewrite over full-tier files; a preview is stored in the session under a preview id as a list of `(path, matched ServedLines, replacement)`; apply takes the preview id and converts each match into `LineEdit::Replace` with the served anchors, widening each replacement to whole lines.
 - **Impact_Analyzer:** changed symbols come from the change set's index delta; callers via `Ref_Graph`; public API changes by comparing signatures of exported symbols before and after; tests are symbols in test paths or with test attributes that reach changed symbols, plus naming-convention matches and optional `lcov` coverage imported with `hexward coverage import`.
 - **Reviewer:** assembles facts from the index delta, journal, rules results, and verifier results; renderers produce JSON, approval card text, and Markdown.
 - **Diagnostics_Mapper:** parser per format; each diagnostic maps to `(file, line, col)`, the enclosing symbol, and served lines around it.
@@ -462,7 +470,7 @@ CREATE INDEX refs_to ON refs(to_symbol);
 CREATE INDEX refs_from ON refs(from_symbol);
 
 CREATE TABLE imports (file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE, target TEXT NOT NULL, PRIMARY KEY (file_id, target));
-CREATE TABLE history (file_id INTEGER NOT NULL, commit_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (file_id, commit_id));
+CREATE TABLE history (file_id INTEGER NOT NULL, commit_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (file_id, commit_id));   -- M3, last 500 commits (Requirement 34.5)
 
 CREATE TABLE served_lines (session_label TEXT NOT NULL, file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   entries BLOB NOT NULL, file_token BLOB NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (session_label, file_id));
@@ -475,7 +483,7 @@ CREATE TABLE logbook (seq INTEGER PRIMARY KEY, at INTEGER NOT NULL, session TEXT
   details TEXT NOT NULL, prev_hash BLOB NOT NULL, hash BLOB NOT NULL);
 
 CREATE TABLE approvals (id TEXT PRIMARY KEY, session TEXT NOT NULL, digest BLOB NOT NULL, reasons TEXT NOT NULL,
-  state TEXT NOT NULL CHECK (state IN ('pending','approved','denied','expired')), decided_at INTEGER);
+  state TEXT NOT NULL CHECK (state IN ('pending','approved','denied','expired')), expires_at INTEGER NOT NULL, decided_at INTEGER);
 
 CREATE TABLE leases (session TEXT NOT NULL, item TEXT NOT NULL, mode TEXT NOT NULL, expires_at INTEGER NOT NULL,
   PRIMARY KEY (session, item));                                   -- M4
@@ -617,9 +625,9 @@ _For any_ file in which many lines are identical and any served subset, every se
 
 ### Property 2: Served positions stay true after edits
 
-_For any_ sequence of applied change sets on a file, every served entry `(line, hash)` in every session satisfies `hash == BLAKE3(line content on disk)`.
+_For any_ sequence of applied change sets on a file, every served entry `(line, hash)` in every session satisfies `hash == keyed_hash(line content on disk)`, and no applied change set produces a file-changed notice.
 
-**Validates:** Requirements 12.6, 13.6
+**Validates:** Requirements 12.6, 13.6, 22.9
 
 ### Property 3: Stale edits are rejected or uniquely relocated
 
@@ -689,7 +697,7 @@ _For any_ interruption point, the partial index contains only complete per-file 
 
 ### Property 14: Outlines reconstruct the file
 
-_For any_ full-tier file, the outline contains every declaration line and no body line, and replacing each placeholder with its symbol's body reconstructs the original file.
+_For any_ full-tier file, the outline contains every line outside callable bodies and no line inside them, and replacing each placeholder with its symbol's body reconstructs the original file.
 
 **Validates:** Requirements 7.2, 7.4
 
@@ -767,9 +775,9 @@ _For any_ proposed change and rule set, reported violations equal a reference ma
 
 ### Property 27: Verification outcomes follow mode and scope
 
-_For any_ command results, a blocking failure is reported and keeps or undoes the change according to configuration, an advisory failure is reported only, full-scope commands never run per change, and timeouts are reported.
+_For any_ command results, a blocking failure is reported and keeps or undoes the change according to configuration, an advisory failure is reported only, full-scope commands never run per change, background results reach the session exactly once, and timeouts are reported.
 
-**Validates:** Requirements 23.2, 23.3, 23.4, 23.6
+**Validates:** Requirements 23.2, 23.3, 23.4, 23.6, 23.11
 
 ### Property 28: Undo is exact and never clobbers
 
@@ -785,9 +793,9 @@ _For any_ native call and configuration, the hook's decision equals the policy's
 
 ### Property 30: Approval-required changes never apply unapproved
 
-_For any_ change set requiring approval, nothing is applied without a recorded approval whose digest matches, unattended runs deny unless the class is pre-authorized, and every request and decision is logged.
+_For any_ change set requiring approval, nothing is applied without a recorded, unexpired approval whose digest matches, unattended runs deny unless the class is pre-authorized, and every request and decision is logged.
 
-**Validates:** Requirements 26.3, 26.4, 26.5, 26.6, 26.7
+**Validates:** Requirements 26.3, 26.4, 26.5, 26.6, 26.7, 26.10
 
 ### Property 31: Tokenization round trips
 
@@ -900,6 +908,18 @@ _For any_ layers and trust records, a declared command runs only when its exact 
 _For any_ file and served view, every anchor prefix and file token equals the keyed hash under the repository key, no served value equals the plain hash, and changing the key changes every served hash.
 
 **Validates:** Requirements 12.8
+
+### Property 50: Symbol references round-trip
+
+_For any_ index, every served symbol reference resolves to exactly its symbol, and a short form resolves only when exactly one symbol matches, otherwise listing every candidate.
+
+**Validates:** Requirements 5.8, 9.5
+
+### Property 51: Resumed ledgers match disk
+
+_For any_ session label, schedule of disconnects, and external changes within the resume window, a resumed ledger contains only entries whose hashes match disk, and a label held by a live session is never reused.
+
+**Validates:** Requirements 1.9, 12.10
 
 ## Requirement Coverage
 
