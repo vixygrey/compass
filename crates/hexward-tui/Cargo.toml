@@ -1,6 +1,6 @@
 [package]
 name = "hexward-tui"
-description = "Watch: the live view behind hexward scry."
+description = "Watch: the live view behind hexward watch."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
