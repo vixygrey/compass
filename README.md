@@ -111,6 +111,7 @@ Used together, each installs its own host hooks without disturbing the other's, 
 - [docs/open-questions.md](docs/open-questions.md): what is still undecided and how each question gets answered.
 - [docs/glossary.md](docs/glossary.md): every term, with its plain-language meaning.
 - [specs/requirements.md](specs/requirements.md), [specs/design.md](specs/design.md), [specs/tasks.md](specs/tasks.md): the build spec.
+- [The Rede](CODE_OF_CONDUCT.md): how the coven treats each other.
 
 New here? Read the vision, then the overview, then The Book of Shadows.
 
