@@ -2,7 +2,7 @@
 
 # ADR-0030: Hexward commits fully to an occult identity, everywhere a person reads
 
-**Status:** Accepted (supersedes [ADR-0019](0019-witchy-voice.md))
+**Status:** Accepted (supersedes [ADR-0019](0019-witchy-voice.md)); amended by [ADR-0031](0031-plain-where-it-matters.md)
 **Refs:** [issue #20](https://github.com/vixygrey/hexward-mcp/issues/20)
 
 ## Context

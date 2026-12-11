@@ -65,7 +65,25 @@ Invariants to preserve on every change:
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses.
 - Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
-- Follow the vocabulary in `docs/experience.md` (The Book of Shadows): every themed word (ward, tome, pact, oath, seal, grimoire, coven, scry) and every themed command has a plain meaning or alias nearby, and identifiers and model-facing text stay plain ([ADR-0030](docs/decisions/0030-full-occult-identity.md)).
+- Follow the vocabulary in `docs/experience.md` (The Book of Shadows): every themed word (ward, tome, pact, oath, seal, grimoire, coven, scry) has a plain meaning nearby, and the [Identity rules](#identity-rules) below decide where the theme may appear.
+
+## Identity rules
+
+Hexward shares these rules with Malefica ([ADR-0031](docs/decisions/0031-plain-where-it-matters.md)).
+Malefica's `CONVENTIONS.md` carries the same rule text.
+Change them in both repositories together.
+
+1. Identifiers stay plain. Package, crate, executable, file, and directory names, configuration keys, environment variables, tool names, JSON fields, and error codes use the project name or a plain word, never a themed word.
+2. Model-facing text stays plain. Tool names, tool descriptions, input schemas, tool results, resource contents, and hook messages contain no themed word.
+3. Plain command names are primary. Help text, shell completions, and documents lead with the plain name, and a themed name is only an alias that works the same way.
+4. Install and setup instructions use only the plain command name, because people copy them from registries and host documentation.
+5. Commands that other programs call have no themed alias.
+6. Labels are plain. Use the GitHub default name where one exists, so `good first issue` and `help wanted` keep working.
+7. Text that asks a person to act is plain in every voice. Errors, approval prompts, and safety notices contain no themed word. A glyph may stay when it has an ASCII fallback and states nothing the text does not also state. A label on a value the person reads, not follows, may keep its themed name, as Hexward's true name does.
+8. The theme lives where a person is informed rather than asked: status, feeds, recaps, idle messages, document titles, issue template names, and release names.
+9. Every themed word has a plain meaning, shown near its first use on a page.
+10. A themed word has one meaning across both projects, or appears in only one of them.
+11. The theme never makes light of real people who were persecuted, tortured, or executed.
 
 ## Checks to run
 
@@ -91,7 +109,7 @@ These are design commitments, not preferences. Do not work around them.
 - **One daemon per repository owns all state**, with one writer task ([ADR-0004](docs/decisions/0004-per-repo-daemon.md)).
 - **Secrets are tokenized** before any text leaves the daemon; the vault is never persisted ([ADR-0024](docs/decisions/0024-session-tagged-secret-tokens.md)).
 - **Configuration is TOML only** ([ADR-0014](docs/decisions/0014-toml-only-config.md)).
-- **Two registers:** developer-facing text comes from the message catalogue in the `familiar`, `ritual`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated ([ADR-0030](docs/decisions/0030-full-occult-identity.md)).
+- **Two registers:** developer-facing text comes from the message catalogue in the `familiar`, `ritual`, `plain`, and `quiet` voices; model-facing text is terse, structured, and never decorated. Errors, approval prompts, and safety notices contain no themed word in any voice ([ADR-0030](docs/decisions/0030-full-occult-identity.md), [ADR-0031](docs/decisions/0031-plain-where-it-matters.md)).
 - **Hexward and TrueNorth MCP have separate jobs:** no code dependency either way; they meet only at the evidence export and the hook coexistence rules. Hexward makes no provenance or compliance claims ([ADR-0017](docs/decisions/0017-compass-and-truenorth-boundary.md)).
 
 ## Rust checks

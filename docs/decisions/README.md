@@ -39,5 +39,5 @@ A pact changes only through a new one that supersedes it.
 | [0027](0027-logbook-store-and-anchors.md) | The logbook has its own store and records its head outside the repository | Accepted |
 | [0028](0028-racy-freshness.md) | Freshness checks hash racy files, and results are honest about timing | Accepted |
 | [0029](0029-symbol-references.md) | Models name symbols with a served text reference | Accepted |
-| [0030](0030-full-occult-identity.md) | Hexward commits fully to an occult identity, everywhere a person reads | Accepted |
-| [0031](0031-plain-where-it-matters.md) | Hexward keeps plain names where people act, install, and filter | Proposed |
+| [0030](0030-full-occult-identity.md) | Hexward commits fully to an occult identity, everywhere a person reads | Accepted, amended by 0031 |
+| [0031](0031-plain-where-it-matters.md) | Hexward keeps plain names where people act, install, and filter | Accepted |

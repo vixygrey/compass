@@ -9,7 +9,7 @@ Themed words follow the vocabulary rules in [The Book of Shadows](experience.md)
 
 - **Daemon** (`Daemon`): the per-repository background process that owns all of Hexward's state ([ADR-0004](decisions/0004-per-repo-daemon.md)).
 - **Session** (`Session`): one connected client, usually one agent's MCP connection. Each session has its own ledger and token vault.
-- **Client:** anything that talks to the daemon: `hexward mcp`, `hexward hook`, the CLI, `hexward scry`, or the library in client mode.
+- **Client:** anything that talks to the daemon: `hexward mcp`, `hexward hook`, the CLI, `hexward watch`, or the library in client mode.
 - **Embedded mode:** the library running the daemon's engine in-process, for Rust programs.
 - **Host:** the agent application Hexward plugs into, such as Claude Code.
 - **Host support tier:** full (hooks that can deny or ask), partial (permission configuration only), or advisory (neither).
@@ -54,9 +54,9 @@ Themed words follow the vocabulary rules in [The Book of Shadows](experience.md)
 - **Pattern rule:** a rule written as a structural code pattern, matched with tree-sitter.
 - **Verification command** (`Verification_Command`): a project command (build, lint, test) run after a change, blocking or advisory.
 - **Approval** (`Approval`): a developer decision required before a change set is applied.
-- **Confirmation code** (*true name*): a short random code shown only to the developer with each approval or undo decision, required by `hexward bind`, `hexward banish`, and `hexward unbind` ([ADR-0020](decisions/0020-developer-decision-channel.md)).
+- **Confirmation code** (*true name*): a short random code shown only to the developer with each approval or undo decision, required by `hexward approve`, `hexward deny`, and `hexward undo` ([ADR-0020](decisions/0020-developer-decision-channel.md)).
 - **Protected path:** `hexward.toml`, pack files, host hook configuration, `.hexward/`, and `.git/`; changes need approval or are rejected ([ADR-0021](decisions/0021-protected-paths.md)).
-- **Trust:** the developer's recorded agreement to run the commands a project declares, given with `hexward anoint` ([ADR-0022](decisions/0022-project-trust.md)).
+- **Trust:** the developer's recorded agreement to run the commands a project declares, given with `hexward trust` ([ADR-0022](decisions/0022-project-trust.md)).
 - **Safety key:** a configuration key that committed project configuration and packs can tighten but never loosen.
 - **Unattended policy:** what happens to approvals when no developer can answer (deny by default).
 - **Hook decision:** `allow`, `deny`, or `ask`, returned to the host for a native tool call.
@@ -86,14 +86,15 @@ Themed words follow the vocabulary rules in [The Book of Shadows](experience.md)
 - **Voice:** `familiar`, `ritual`, `plain`, or `quiet`; changes wording, never facts ([ADR-0030](decisions/0030-full-occult-identity.md)).
 - **Model register:** the terse, structured style used for everything a model reads.
 - **Envelope:** the common shape of every tool result: status, payload, notices, hint.
-- **Sight:** Hexward's status in this repository (`hexward sight`, alias `status`).
-- **Scry:** the live activity view (`hexward scry`, alias `watch`).
-- **Grimoire:** the logbook as the developer sees it (`hexward grimoire`, aliases `logbook` and `audit`).
+- **Sight:** Hexward's status in this repository (`hexward status`, alias `sight`).
+- **Scry:** the live activity view (`hexward watch`, alias `scry`).
+- **Grimoire:** the logbook as the developer sees it (`hexward logbook`, aliases `grimoire` and `audit`).
 - **Ward:** a rule, or any protection that refuses an unsafe change; "ward held" means one blocked a change.
 - **Seal:** an undo point, in the `familiar` voice.
 - **Moment:** a highlighted event in scry, such as a caught stale edit or a ward that held.
-- **Recap** (a *reading*): the short summary written when a session ends, drawn as a tarot card chosen from the session's facts (`hexward reading`, alias `recap`).
+- **Recap** (a *reading*): the short summary written when a session ends, drawn as a tarot card chosen from the session's facts (`hexward recap`, alias `reading`).
 - **Ritual:** the most theatrical of the four voices.
+- **Themed alias:** a themed command name, such as `cast` for `init`, that works exactly like the plain name it stands for; plain names are primary ([ADR-0031](decisions/0031-plain-where-it-matters.md)).
 - **Themed lexicon:** every themed word (ward, tome, pact, oath, true name, veil, forbidden file, seal, unbinding, transmutation, divination, tapestry, familiar, waking, and more) with its plain meaning and its command is listed in [The Book of Shadows](experience.md#4-vocabulary).
 - **Task suite:** the benchmark that runs agents on representative tasks with and without Hexward.
 
@@ -116,8 +117,8 @@ The component names used in the requirements, each with what it does and the cra
 - **`Pipeline`:** the gate pipeline every change set passes (`hexward-edit`).
 - **`Journal`:** apply journal entries and undo points (`hexward-edit`).
 - **`Config_Loader`:** reads, validates, and merges configuration layers (`hexward-config`).
-- **`Onboarding`:** `hexward cast` and host setup (`hexward-cli`).
-- **`Doctor`:** `hexward commune` (`hexward-cli`).
+- **`Onboarding`:** `hexward init` and host setup (`hexward-cli`).
+- **`Doctor`:** `hexward doctor` (`hexward-cli`).
 - **`Message_Catalogue`:** every developer-facing message in every voice (`hexward-voice`).
 - **`Library`:** the Rust API in client and embedded modes (`hexward`).
 - **`Benchmark_Harness`:** property tests, fixtures, and the task suite (`hexward-bench`).
@@ -132,6 +133,6 @@ The component names used in the requirements, each with what it does and the cra
 - **`Evidence_Exporter`:** `hexward evidence export`, a projection of the logbook for provenance tools (`hexward-logbook`).
 - **`Codemod_Engine`**, **`Impact_Analyzer`**, **`Reviewer`**, **`Diagnostics_Mapper`**, **`Context_Builder`:** the insight tools (`hexward-insight`).
 - **`Lease_Manager`:** leases across sessions (`hexward-leases`).
-- **`Watch`:** the live view behind `hexward scry` (`hexward-tui`).
+- **`Watch`:** the live view behind `hexward watch` (`hexward-tui`).
 - **`Stats`:** recaps and stats (`hexward-stats`).
 - **`CLI`:** the `hexward` command and its subcommands (`hexward-cli`).

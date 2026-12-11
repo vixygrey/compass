@@ -26,7 +26,7 @@ Hexward runs locally, ships as one static binary, and never calls a model.
 Setting up a repository:
 
 ```text
-$ hexward cast --host claude-code
+$ hexward init --host claude-code
 
   ⬡  Casting the circle on ~/src/billing-api
 
@@ -37,7 +37,7 @@ $ hexward cast --host claude-code
 
   The circle is cast. Your familiar is bound to this repository;
   start Claude Code here and ask it to find something.
-  Run `hexward scry` in another pane to see what it's doing.
+  Run `hexward watch` in another pane to see what it's doing.
 ```
 
 What the agent sees when it asks for an outline (no flourishes, just what it needs):
@@ -58,7 +58,7 @@ hint: read(symbol: "Invoice.apply_discount") to see a body.
 And when something it tried is unsafe:
 
 ```text
-$ hexward scry
+$ hexward watch
   14:02  ⚠ stale edit caught   src/billing/invoice.rs:31
          You changed this line after the agent read it. Your version is safe;
          the agent has been asked to re-read.
@@ -73,7 +73,7 @@ flowchart LR
     HOST -- native tool hooks --> HOOK[hexward hook]
     MCP --> D[(hexward daemon, one per repo)]
     HOOK --> D
-    WATCH[hexward scry] --> D
+    WATCH[hexward watch] --> D
     D --> REPO[Your repository]
     D --> STATE[(.hexward/state.db)]
 ```

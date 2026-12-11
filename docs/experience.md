@@ -5,7 +5,7 @@
 *The Hexward experience guide.*
 
 This guide is normative.
-Every developer-facing string, layout, and interaction in Hexward follows it, and the requirements cite it ([ADR-0030](decisions/0030-full-occult-identity.md)).
+Every developer-facing string, layout, and interaction in Hexward follows it, and the requirements cite it ([ADR-0030](decisions/0030-full-occult-identity.md), as amended by [ADR-0031](decisions/0031-plain-where-it-matters.md)).
 
 ## 1. Principles
 
@@ -17,7 +17,7 @@ Every developer-facing string, layout, and interaction in Hexward follows it, an
 6. **The same facts in every voice.** A voice changes wording and decoration, never information. `quiet` leaves out messages that need no attention, but when it speaks it carries every fact.
 7. **Fast feels friendly.** No spinner where a result could be instant; no animation that delays output.
 8. **Respect the terminal.** Honor `NO_COLOR`, pipes, narrow widths, screen readers, and reduced motion without being asked twice.
-9. **The plain truth comes first.** Where the developer must act (an error, an oath, a conflict), the plain action and every fact lead, and the theme follows.
+9. **Plain where the developer must act.** Errors, approval prompts, protected-path notices, and secret-handling notices contain no themed word in any voice. The theme lives where the developer is informed rather than asked.
 
 ## 2. Personality
 
@@ -30,13 +30,17 @@ It is unapologetically occult, with a dry humor that shows up in its words, its 
 **Is not:** cute, chatty, sarcastic, apologetic, or vague. No cackling at the developer's expense, no "mortals", no emoji confetti.
 
 The occult identity is who Hexward is ([ADR-0030](decisions/0030-full-occult-identity.md)).
-It lives in the voices, the command names, the mark, the glyphs, the palettes, the recaps, the release names, and the documents' titles.
-Two things stay plain because tools and models depend on them:
+It lives in the voices, the themed command aliases, the mark, the glyphs, the palettes, the recaps, the release names, and the documents' titles.
+Some things stay plain because tools, models, and people acting under pressure depend on them ([ADR-0031](decisions/0031-plain-where-it-matters.md)):
 
 - **model-facing text**, including secret tokens ([section 7](#7-the-model-register));
-- **identifiers**: configuration keys, file and directory names, JSON fields, error codes, component names, ids, and the protocol commands `mcp`, `hook`, `daemon`, and `evidence export`.
+- **identifiers**: configuration keys, file and directory names, JSON fields, error codes, component names, ids, and the protocol commands `mcp`, `hook`, `daemon`, and `evidence export`;
+- **command names**: the plain name is primary in help text, shell completions, and documents, and install and setup instructions use only the plain name;
+- **text that asks the developer to act**: errors, approval prompts, protected-path notices, and secret-handling notices, in every voice;
+- **labels** on the project's issues and pull requests.
 
-Every themed word and command has a plain alias, and help text always gives both.
+Every themed word has a plain meaning nearby, and every themed command is an alias of a plain one.
+Hexward and Malefica share these rules, so a themed word has one meaning across both projects.
 
 ## 3. Voices
 
@@ -60,57 +64,60 @@ Screen-reader mode (`HEXWARD_SCREEN_READER=1`) selects `plain` and disables anim
 
 | Term | Plain meaning | Used in |
 | :--- | :--- | :--- |
-| ward | a rule, or any protection that refuses an unsafe change | rule messages, `ward held` moments, `hexward wards check` |
-| tome | a policy pack | `hexward tome add` (alias `pack add`) |
-| the pact | the project configuration in `hexward.toml` | `hexward pact explain` (alias `config explain`) |
-| oath | an approval | approval cards, `hexward bind` and `hexward banish` |
-| true name | an approval's confirmation code | approval cards, the prompt in `hexward bind` |
+| ward | a rule, or any protection that refuses an unsafe change | `ward held` moments, the feed, and recaps; alias `hexward wards check` |
+| tome | a policy pack | alias `hexward tome add` for `pack add` |
+| the pact | the project configuration in `hexward.toml` | alias `hexward pact explain` for `config explain` |
+| oath | an approval | status, the feed, and recaps; approval cards say "approval" |
+| true name | an approval's confirmation code | approval cards, the prompt in `hexward approve` |
 | veil | a secret token, as the developer sees it | recaps, scry counters |
-| forbidden file | a local-only file (`privacy.local`) | notices |
+| forbidden file | a local-only file (`privacy.local`) | status and recaps; notices say "local-only file" |
 | seal | an undo point; each applied change set sets one | unbinding, scry, recaps |
-| unbinding | undoing a change set | `hexward unbind` (alias `undo`) |
+| unbinding | undoing a change set | alias `hexward unbind` for `undo` |
 | transmutation | a structural codemod | codemod messages |
 | divination | impact analysis | impact and review messages |
 | the tapestry / weaving | the index / indexing the repository | setup and progress text |
-| your familiar | the Hexward daemon | daemon messages |
-| waking | the startup scan | daemon messages |
-| sight | the status of Hexward in this repository | `hexward sight` (alias `status`) |
-| grimoire | the logbook, the audit record | `hexward grimoire` (aliases `logbook`, `audit`) |
-| scry | the live activity view | `hexward scry` (alias `watch`) |
+| your familiar | the Hexward daemon | status and idle messages |
+| waking | the startup scan | status and progress text |
+| sight | the status of Hexward in this repository | alias `hexward sight` for `status` |
+| grimoire | the logbook, the audit record | alias `hexward grimoire` for `logbook` |
+| scry | the live activity view | alias `hexward scry` for `watch` |
 | coven | several agents working in one repository | scry, leases |
-| casting the circle | setting Hexward up in a repository | `hexward cast` (alias `init`) |
-| anointing | trusting a project's declared commands | `hexward anoint` (alias `trust`) |
-| communing | checking Hexward's health | `hexward commune` (alias `doctor`) |
-| a reading | a session recap | `hexward reading` (alias `recap`) |
-| the almanac | totals over time | `hexward almanac` (alias `stats`) |
-| the candles gutter | the daemon stopping when idle | daemon messages |
-| drift | the index or a served view no longer matching the files | notices |
+| casting the circle | setting Hexward up in a repository | alias `hexward cast` for `init` |
+| anointing | trusting a project's declared commands | alias `hexward anoint` for `trust` |
+| communing | checking Hexward's health | alias `hexward commune` for `doctor` |
+| a reading | a session recap | alias `hexward reading` for `recap` |
+| the almanac | totals over time | alias `hexward almanac` for `stats` |
+| the candles gutter | the daemon stopping when idle | idle messages |
+| drift | the index or a served view no longer matching the files | notices and errors |
 
 Words never used: "magic", "AI-powered", "seamless", "simply", "just".
-The themed vocabulary is every word in the table above except drift, plus the tarot card names, the mark, and the status glyphs. None of it ever appears in model-facing text ([section 7](#7-the-model-register)).
+The themed vocabulary is every word in the table above except drift, plus the tarot card names and the mark.
+None of it ever appears in model-facing text ([section 7](#7-the-model-register)), or in errors, approval prompts, protected-path notices, or secret-handling notices ([section 6](#errors)).
+The status glyphs may appear anywhere a person reads, because each has an ASCII fallback and states nothing the text does not also state.
 
 ### Commands
 
-Themed names are primary in help and documentation; every plain name works as an alias.
+Plain names are primary in help text, shell completions, and every document; each themed name is an alias that works exactly the same.
+Install and setup instructions use only the plain name, because people copy them from registries and host documentation.
 
-| Command | Plain alias |
+| Command | Themed alias |
 | :--- | :--- |
-| `hexward cast` | `init` |
-| `hexward sight` | `status` |
-| `hexward commune` | `doctor` |
-| `hexward pact explain` | `config explain` |
-| `hexward wards check` | `rules check` |
-| `hexward bind <id>` | `approve` |
-| `hexward banish <id>` | `deny` |
-| `hexward unbind` | `undo` |
-| `hexward anoint` | `trust` |
-| `hexward grimoire` | `logbook`, `audit` |
-| `hexward scry` | `watch` |
-| `hexward reading` | `recap` |
-| `hexward almanac` | `stats` |
-| `hexward tome add`, `list`, `show` | `pack add`, `list`, `show` |
+| `hexward init` | `cast` |
+| `hexward status` | `sight` |
+| `hexward doctor` | `commune` |
+| `hexward config explain` | `pact explain` |
+| `hexward rules check` | `wards check` |
+| `hexward approve <id>` | `bind` |
+| `hexward deny <id>` | `banish` |
+| `hexward undo` | `unbind` |
+| `hexward trust` | `anoint` |
+| `hexward logbook` | `grimoire`, `audit` |
+| `hexward watch` | `scry` |
+| `hexward recap` | `reading` |
+| `hexward stats` | `almanac` |
+| `hexward pack add`, `list`, `show` | `tome add`, `list`, `show` |
 
-`hexward mcp`, `hexward hook`, `hexward daemon`, `hexward evidence export`, `hexward review`, and `hexward coverage import` keep their plain names.
+`hexward mcp`, `hexward hook`, `hexward daemon`, `hexward evidence export`, `hexward review`, and `hexward coverage import` have no themed alias.
 
 ## 5. Visual identity
 
@@ -143,53 +150,54 @@ Themed names are primary in help and documentation; every plain name works as an
 
 ## 6. Surfaces
 
-### `hexward cast`
+### `hexward init`
 
-Casting the circle: a guided first run that ends with something working, not a list of things to do (alias `hexward init`).
+Casting the circle: a guided first run that ends with something working, not a list of things to do (alias `hexward cast`).
 
 - Detects the repository, languages, and installed hosts, and offers to bind the hosts it finds.
 - Weaves the tapestry with a live count (files, symbols, elapsed) and finishes with a sight card.
 - Writes a commented `hexward.toml` (the pact) with only the settings this project needs, plus one example ward.
 - Ends with one suggested next step and, in the `familiar` and `ritual` voices, a single line of flavour.
 
-### `hexward sight`
+### `hexward status`
 
 A one-screen status card: freshness of the tapestry, sessions connected, hooks bound per host, wards loaded, the last seal, and anything that needs attention.
-If nothing needs attention it says so in one line.
+If nothing needs attention it says so in one line (alias `hexward sight`).
 
-### `hexward commune`
+### `hexward doctor`
 
-Checks everything that can be wrong (hooks, permissions, grammars, the pact, the daemon, socket, disk space, git) and prints each problem as what, why, and an exact command to fix it.
-`hexward commune --fix` applies the fixes that are safe to apply.
+Checks everything that can be wrong (hooks, permissions, grammars, the pact, the daemon, socket, disk space, git) and prints each problem as what, why, and an exact command to fix it (alias `hexward commune`).
+`hexward doctor --fix` applies the fixes that are safe to apply.
 
 ### Oaths (approvals)
 
-When a change needs the developer's say-so, Hexward shows an oath card wherever the developer is: the host's own prompt (through MCP elicitation or a hook "ask"), `hexward scry`, or a desktop notification that points to `hexward bind`.
-The plain action and the facts lead; the key hints always use plain verbs.
+When a change needs the developer's say-so, Hexward shows an approval card wherever the developer is: the host's own prompt (through MCP elicitation or a hook "ask"), `hexward watch`, or a desktop notification that points to `hexward approve`.
+The card contains no themed word in any voice, and the key hints use plain verbs.
+The true name keeps its themed label, because it is a value the developer reads, not an instruction.
 
 ```text
-☽ oath needed: approve this change?                session claude-2
+☽ approval needed: approve this change?            session claude-2
   delete  src/legacy/old_billing.rs   (214 lines, unchanged for 2 years)
-  why     ward "deletes-need-approval"
+  why     rule "deletes-need-approval"
   impact  3 references, all inside src/legacy/        [M3+]
-  true name  K7Q2XR   (for `hexward bind`; never shown to the agent)
+  true name  K7Q2XR   (for `hexward approve`; never shown to the agent)
   [y] approve   [n] deny   [d] diff   [r] review       expires in 15:00
 ```
 
-### `hexward scry` (M4)
+### `hexward watch` (M4)
 
-The scrying glass: a live view the developer keeps in a side pane (alias `hexward watch`).
+The scrying glass: a live view the developer keeps in a side pane (alias `hexward scry`).
 
 - **Feed:** one line per meaningful event (reads summarized, edits, wards, oaths, verification) with session colors.
 - **Moments:** safety catches get a short highlighted card that fades to a feed line after a few seconds.
 - **Coven:** which session holds which leases, shown as a small tree of the repository.
 - **Counters:** edits applied, stale edits caught, wards held, secrets veiled, and estimated tokens saved this session (assuming full-file reads as the alternative).
-- **Keys:** `y`/`n` for oaths, `d` diff, `r` review, `u` break the last seal, that is, undo the last change set (with confirmation), `/` filter, `?` help.
-- `hexward scry --plain` streams the same feed as text lines for logs and screen readers.
+- **Keys:** `y`/`n` for approvals, `d` diff, `r` review, `u` break the last seal, that is, undo the last change set (with confirmation), `/` filter, `?` help.
+- `hexward watch --plain` streams the same feed as text lines for logs and screen readers.
 
 ### Readings (session recaps, M5)
 
-When a session ends, Hexward writes a recap to the logbook, draws its tarot card, and shows it in scry and with `hexward reading` (alias `recap`):
+When a session ends, Hexward writes a recap to the logbook, draws its tarot card, and shows it in the scrying glass and with `hexward recap` (alias `hexward reading`):
 
 ```text
 ⬡ Grimoire · Thursday 14:52 · claude-2 · 41 minutes
@@ -218,12 +226,12 @@ The card is chosen deterministically from the session's facts; the first matchin
 ### Errors
 
 Every error prints what happened, why, and what to do, with a copyable command when there is one.
-Themed words may appear, but never before the plain statement of what happened:
+Errors contain no themed word in any voice, and their commands use plain names:
 
 ```text
-✗ Can't start the Hexward daemon: your familiar is already awake elsewhere
+✗ Can't start the Hexward daemon: another daemon is already running for this repository
   why   .hexward/daemon.lock is held by process 48211, which is still running
-  next  hexward sight         (see what that daemon is doing)
+  next  hexward status        (see what that daemon is doing)
         hexward daemon stop   (stop it)
 ```
 
@@ -254,10 +262,11 @@ Model-facing text is a product surface too, tuned by benchmark rather than taste
 ## 9. Anti-patterns
 
 - Hiding or softening a safety message for the sake of tone.
-- Theme before facts: any message where the developer must act and the plain action does not come first.
+- A themed word in an error, an approval prompt, a protected-path notice, or a secret-handling notice, in any voice.
+- A themed command name in help text, completions, or a document where the plain name should lead, or anywhere in install and setup instructions.
 - Themed verbs in key hints (`[y] bind` instead of `[y] approve`).
 - Animation that delays output.
 - Emoji, glyphs, or themed words anywhere in model-facing text.
-- Themed words or commands without a plain alias.
+- Themed words without a plain meaning nearby, or themed commands that are not aliases of a plain one.
 - Glyphs outside the table in [section 5](#5-visual-identity) in terminal output.
 - More than one line of flavour per screen.
