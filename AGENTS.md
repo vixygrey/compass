@@ -101,7 +101,7 @@ cargo test --workspace
 ```
 
 - Rust 2024 edition; the MSRV is pinned in `rust-toolchain.toml`.
-- Crates depend downward only; a crate must not depend on one first delivered in a later milestone.
+- Crates depend downward only; a feature crate must not depend on one first delivered in a later milestone. Only the composition crates named in the design may, and later features plug in through traits (see the workspace layout in `specs/design.md`).
 - Each correctness property is one `proptest` test named after its number (for example `property_02_served_positions_stay_true`), with at least 256 cases. Property tests are mandatory.
 - Run blocking SQLite calls off the async runtime.
 - Every error is typed and carries what happened, why, and what to do next.

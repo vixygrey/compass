@@ -59,12 +59,10 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 3
   - [ ] 4.1 Implement the startup scan, filesystem watching, git ref watching, and fallback scan
     - _Requirements: 6.1, 6.2, 6.3_
-  - [ ] 4.2 Implement verify on read, the pending set with timeout, always-hash paths, and file-changed notices
-    - _Requirements: 6.4, 6.5, 6.6, 6.7_
+  - [ ] 4.2 Implement verify on read, the pending set with timeout, and always-hash paths
+    - _Requirements: 6.4, 6.5, 6.6_
   - [ ] 4.3 Property test: **Property 9: The index equals a fresh index**
     - _Validates: Requirements 4.3, 5.1, 6.1, 6.2_
-  - [ ] 4.4 Property test: **Property 11: Queries reflect disk**
-    - _Validates: Requirements 6.4, 6.7_
 
 - [ ] 5. Ledger and read tools (M0)
   - Depends on: 2, 4
@@ -89,9 +87,13 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 5.10 Property test: **Property 16: Reference traversal equals breadth-first search**
     - _Validates: Requirements 10.1, 10.2, 10.4_
   - [ ] 5.11 Property test: **Property 17: Grep equals a reference scan**
-    - _Validates: Requirements 11.1, 11.2, 11.3, 28.2_
+    - _Validates: Requirements 11.1, 11.2, 11.3, 28.2_ (local-only exclusion is added in M2)
   - [ ] 5.12 Property test: **Property 49: Served hashes are keyed**
     - _Validates: Requirements 12.8_
+  - [ ] 5.13 Drop every session's served lines for a file changed outside Hexward, and add the file-changed notice to the next result
+    - _Requirements: 6.7_
+  - [ ] 5.14 Property test: **Property 11: Queries reflect disk**
+    - _Validates: Requirements 6.4, 6.7_
 
 - [ ] 6. Editing and the pipeline skeleton (M0)
   - Depends on: 5
@@ -112,7 +114,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 6.8 Property test: **Property 4: Edits match the line model**
     - _Validates: Requirements 13.1, 13.6, 14.3_
   - [ ] 6.9 Property test: **Property 5: Change sets are all or nothing**
-    - _Validates: Requirements 13.2, 22.3, 22.4, 22.5, 22.7, 22.8_
+    - _Validates: Requirements 13.2, 22.3, 22.4, 22.5, 22.7, 22.8_ (journal entries are asserted from M0 and logbook entries from M2)
   - [ ] 6.10 Property test: **Property 6: File operations keep the index one to one**
     - _Validates: Requirements 13.3, 13.4, 13.5_
   - [ ] 6.11 Property test: **Property 7: Symbol edits require a current body**
@@ -175,8 +177,8 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 6, 8
   - [ ] 10.1 Implement path, pattern (`ast-grep-core`), dependency, rewrite-limit, and command rules with severities
     - _Requirements: 21.1, 21.2, 21.3, 21.4_
-  - [ ] 10.2 Add the rules gate to the Pipeline and `hexward rules check`
-    - _Requirements: 21.5, 21.6, 21.7_
+  - [ ] 10.2 Add the rules gate to the Pipeline, `hexward rules check`, and the example rule written by `hexward init`
+    - _Requirements: 16.1, 21.5, 21.6, 21.7_
   - [ ] 10.3 Property test: **Property 26: Rules equal a reference matcher and block before apply**
     - _Validates: Requirements 21.2, 21.3, 21.5, 21.6_
   - [ ] 10.4 Add protected paths to the Pipeline: approval for configuration and host files, rejection for `.hexward/` and `.git/`
@@ -207,7 +209,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6_
 
 - [ ] 13. Approvals (M1)
-  - Depends on: 6, 10
+  - Depends on: 6, 7, 10
   - [ ] 13.1 Implement the Approval_Gate: requests, digests, MCP elicitation, desktop notification, pending results, and `hexward approve` and `hexward deny`
     - _Requirements: 26.1, 26.2, 26.3, 26.4_
   - [ ] 13.2 Implement the unattended policy and pre-authorized classes
@@ -223,8 +225,8 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 10, 13
   - [ ] 14.1 Implement `hexward hook` and the Claude Code adapter at full tier, with timeout fallbacks
     - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.7, 25.12, 25.13_
-  - [ ] 14.2 Implement `hexward init --host` with install plans and diffs, coexistence with other tools' hooks, and host tiers and hook order in docs and `doctor`
-    - _Requirements: 25.5, 25.6, 25.8, 25.9, 25.10_
+  - [ ] 14.2 Implement `hexward init --host` with install plans and diffs, coexistence with other tools' hooks, host tiers and hook order in docs and `doctor`, and hook, rule, and undo point status in `hexward sight` and `hexward doctor`
+    - _Requirements: 16.3, 16.4, 25.5, 25.6, 25.8, 25.9, 25.10_
   - [ ] 14.3 Property test: **Property 29: Hook decisions equal policy**
     - _Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.12, 28.4, 28.6_ (local-only cases are added in M2)
   - [ ] 14.4 Property test: **Property 45: Host installs preserve other tools' hooks**
@@ -235,6 +237,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Validates: Requirements 21.8, 21.9, 25.11_
 
 - [ ] 15. M1 gate and checkpoint (M1)
+  - Depends on: 10, 11, 12, 13, 14
   - [ ] 15.1 Run the M1 benchmark gate and record results
     - _Requirements: 19.4_
   - [ ] 15.2 Checkpoint: M1 exit criterion in docs/roadmap.md
@@ -266,7 +269,7 @@ Each group lists what it depends on; no task depends on a component from a later
 - [ ] 18. Logbook and evidence export (M2)
   - Depends on: 6, 13
   - [ ] 18.1 Implement hash-chained entries for every required event, without source text or secrets
-    - _Requirements: 29.1, 29.2, 29.3, 26.7_
+    - _Requirements: 15.7, 22.4, 26.7, 29.1, 29.2, 29.3_
   - [ ] 18.2 Implement `hexward grimoire`, filters, export, and `verify`
     - _Requirements: 29.4, 29.5_
   - [ ] 18.3 Property test: **Property 34: The logbook is complete and tamper-evident**
@@ -279,6 +282,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 29.4, 29.6, 29.7, 29.8_
 
 - [ ] 19. MVP release (M2)
+  - Depends on: 15, 16, 17, 18
   - [ ] 19.1 Complete MVP documentation: install, host setup, configuration reference, rules cookbook, and `doctor` coverage
   - [ ] 19.2 Run the M2 benchmark gate and publish the MVP task-suite results
     - _Requirements: 19.4_
@@ -324,6 +328,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Validates: Requirements 34.2, 34.3, 34.4_
 
 - [ ] 25. M3 gate and checkpoint (M3)
+  - Depends on: 20, 21, 22, 23, 24
   - [ ] 25.1 Run the M3 benchmark gate, including multi-file refactor tasks and affected-test timing
     - _Requirements: 19.4_
   - [ ] 25.2 Checkpoint: M3 exit criterion in docs/roadmap.md
@@ -351,6 +356,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Validates: Requirements 36.1_
 
 - [ ] 28. M4 gate and checkpoint (M4)
+  - Depends on: 26, 27
   - [ ] 28.1 Run the two-agent task suite and watch rendering benchmarks
     - _Requirements: 19.4_
   - [ ] 28.2 Checkpoint: M4 exit criterion in docs/roadmap.md
@@ -385,6 +391,7 @@ Each group lists what it depends on; no task depends on a component from a later
     - _Requirements: 20.5, 40.3, 40.4_
 
 - [ ] 33. MLP release (M5)
+  - Depends on: 30, 31, 32
   - [ ] 33.1 Run the MLP benchmark gate, publish results, and replace every headline target in docs/roadmap.md with a measured value
     - _Requirements: 19.4_
   - [ ] 33.2 Checkpoint: M5 exit criterion in docs/roadmap.md; tag v1.0

@@ -43,16 +43,19 @@ Property tests use `proptest`; benchmarks use `criterion`.
 | `hexward-store` | SQLite store, Writer_Task, Read_Pool, migrations | M0 |
 | `hexward-index` | Walker, tiers, grammars, symbols, references, Outliner, Grounding_Service, Ref_Graph, Index_Validator | M0 |
 | `hexward-search` | Grep_Engine | M0 |
-| `hexward-edit` | Ledger, anchors, Edit_Engine, Pipeline, Journal | M0, M1 |
+| `hexward-edit` | Ledger, anchors, Edit_Engine, Pipeline and the `Gate` and `ApplyObserver` traits, apply journal, Journal (undo) | M0, M1 |
 | `hexward-config` | Config_Loader, schemas, `explain` | M0 |
 | `hexward-voice` | Message_Catalogue, renderers, themes, terminal capability detection | M0, M5 |
-| `hexward-daemon` | Daemon, Session_Manager, IPC server, event bus, Approval_Gate, Lease_Manager | M0, M1, M4 |
+| `hexward-daemon` | Daemon, Session_Manager, IPC server, event bus, and `Engine`, which composes the other crates | M0 |
 | `hexward-protocol` | IPC request and response types, tool schemas, envelope | M0 |
 | `hexward-mcp` | MCP_Adapter on `rmcp` | M0 |
 | `hexward-rules` | Rules_Engine, Verifier, Pack_Manager | M1, M5 |
 | `hexward-hooks` | Hook_Adapter per host | M1 |
-| `hexward-privacy` | Tokenizer, Privacy_Guard, Logbook, Evidence_Exporter | M2 |
+| `hexward-approvals` | Approval_Gate, confirmation codes | M1 |
+| `hexward-privacy` | Tokenizer, Privacy_Guard | M2 |
+| `hexward-logbook` | Logbook, chain heads, Evidence_Exporter | M2 |
 | `hexward-insight` | Codemod_Engine, Impact_Analyzer, Reviewer, Diagnostics_Mapper, Context_Builder | M3 |
+| `hexward-leases` | Lease_Manager | M4 |
 | `hexward-tui` | Watch | M4 |
 | `hexward-stats` | Stats | M5 |
 | `hexward` | Public library facade: client and embedded modes | M0 |
@@ -61,8 +64,16 @@ Property tests use `proptest`; benchmarks use `criterion`.
 
 Crates depend downward.
 `hexward-store`, `hexward-protocol`, and `hexward-voice` depend on no feature crate.
-Crates for later milestones exist as stubs from M0 so that interfaces compile early.
-A CI script fails the build if a crate depends on a crate first delivered in a later milestone.
+
+Later features plug in through traits defined in earlier crates, so no feature crate needs a later one:
+
+- `hexward-edit` defines `Gate` (checks before apply) and `ApplyObserver` (work after the apply transaction commits, such as logbook appends). The Pipeline runs whatever gates and observers it is given, in the fixed order of ADR-0006.
+- `hexward-daemon` defines `SessionState`, a per-session extension slot with a session-end callback (Requirement 1.6 and 1.8), and `ResponseFilter`, which the Tokenizer uses to rewrite outgoing text.
+- `Engine` in `hexward-daemon` composes the crates: it registers each crate's gates, observers, session state, and filters.
+
+The composition crates (`hexward-daemon`, `hexward`, `hexward-cli`, and `hexward-bench`) are the only crates that may depend on crates first delivered in later milestones.
+Those crates exist as stubs from M0 that register nothing until their milestone, so interfaces compile early.
+A CI script fails the build if any other crate depends on a crate first delivered in a later milestone.
 
 ### Process view
 
@@ -147,10 +158,10 @@ pub struct Envelope<T> {
 
 ```rust
 pub struct Daemon { store: Store, sessions: SessionManager, bus: EventBus, engine: Engine, cfg: Arc<ConfigWatch> }
-pub struct Session { id: SessionId, label: Option<String>, client: ClientKind, ledger: Ledger, vault: Vault, leases: LeaseSet }
+pub struct Session { id: SessionId, label: Option<String>, client: ClientKind, ledger: Ledger, ext: SessionExtensions }   // vault (M2) and leases (M4) live in ext
 ```
 
-- Startup: take `.hexward/daemon.lock` (holder PID and process start time; a dead holder or reused PID is stale), open the store, run migrations, run the startup scan (Requirement 6.1), bind the endpoint.
+- Startup: take `.hexward/daemon.lock` (holder PID and process start time; a dead holder or reused PID is stale), open the store, run migrations, load configuration, bind the endpoint, then run the startup scan (Requirement 6.1) in the background; hook decisions are answered as soon as configuration is loaded (Requirement 25.13).
 - Clients that find no daemon spawn `hexward daemon --repo <root>` detached and retry the connection with backoff.
 - Idle exit after the configured period with no clients: checkpoint WAL, release the lock, emit a "circle closed" message to any log subscriber.
 - `Engine` is the shared core used identically by the daemon and the library's embedded mode (Requirement 18.4).
@@ -348,7 +359,7 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - **Coexistence (ADR-0017):** `install` parses the host's existing configuration, treats every entry Hexward did not write as foreign, keeps foreign entries byte-for-byte, inserts Hexward's entries before them for the same events, and writes the file only after the developer confirms the shown plan. Hexward's entries carry a marker so later installs and `doctor` recognize them.
 - `doctor` reads each configured host's hook configuration, lists foreign entries per event, and reports whether Hexward's entries come first.
 
-### Approval_Gate (`hexward-daemon`, Requirement 26)
+### Approval_Gate (`hexward-approvals`, Requirement 26)
 
 - Approval requests have an id, the session, the change set digest, reasons, and a rendering (diff, review from M3).
 - Delivery order: MCP elicitation if the client advertised support; otherwise notify watch subscribers, raise a desktop notification where available, and return `Pending { id }` after the wait.
@@ -367,7 +378,7 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Literal `⟦secret:` in source is served as `⟦⟦secret:`; inbound `⟦⟦` decodes to `⟦` before tokens are resolved.
 - Multi-line detections (for example PEM blocks) are replaced one token per line.
 
-### Logbook (`hexward-privacy`, Requirement 29)
+### Logbook (`hexward-logbook`, Requirement 29)
 
 - The logbook is its own database, `.hexward/logbook.db`, opened by the Writer_Task alongside `state.db` (ADR-0027). Appends follow the apply transaction (ADR-0026), because SQLite does not commit atomically across two WAL databases.
 - After each append, the head `(seq, hash)` is written atomically to `<state dir>/hexward/heads/<repo-hash>`; `hexward grimoire anchor` prints it.
@@ -377,7 +388,7 @@ pub enum NativeCall { Read { path: PathBuf }, Edit { path: PathBuf }, Shell { co
 - Entries are rows in `logbook` with `prev_hash` and `hash = BLAKE3(prev_hash || canonical_json(entry))`.
 - `verify` streams entries in order and recomputes hashes.
 
-### Evidence_Exporter (`hexward-privacy`, Requirement 41)
+### Evidence_Exporter (`hexward-logbook`, Requirement 41)
 
 ```rust
 pub struct EvidenceRecord { pub schema: u32, pub seq: u64, pub chain_hash: Hash32, pub at: i64,
@@ -397,7 +408,7 @@ pub enum EvidenceKind { ChangeSet, Undo, RuleResult, Approval, Verification, Hoo
 - **Diagnostics_Mapper:** parser per format; each diagnostic maps to `(file, line, col)`, the enclosing symbol, and served lines around it.
 - **Context_Builder:** candidate items scored by reference distance, resolution weight, and recency from history; greedy selection by score within the budget estimated with `tiktoken-rs` `cl100k_base`.
 
-### Lease_Manager (`hexward-daemon`, Requirement 35)
+### Lease_Manager (`hexward-leases`, Requirement 35)
 
 - Leases are `(session, item, mode, expires_at)` where an item is a file or symbol key; conflicts are a file lease against any lease in that file, or two leases on the same symbol.
 - Activity on an item extends the holder's expiry.
