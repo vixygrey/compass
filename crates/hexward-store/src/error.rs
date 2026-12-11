@@ -12,7 +12,7 @@ pub enum StoreError {
     /// The database file could not be opened or created.
     #[error(
         "cannot open the store at {}: {source}; check that the directory exists and is writable, \
-         or run `hexward cast` to create it",
+         or run `hexward init` to create it",
         path.display()
     )]
     Open {
@@ -49,21 +49,21 @@ pub enum StoreError {
     /// A write transaction could not begin.
     #[error(
         "cannot begin a write transaction: {source}; the store may be locked by another process \
-         or damaged; run `hexward commune`"
+         or damaged; run `hexward doctor`"
     )]
     Begin { source: rusqlite::Error },
 
     /// A write transaction could not commit; nothing it wrote is kept.
     #[error(
         "cannot commit a write transaction, so none of it was kept: {source}; check free disk \
-         space, then run `hexward commune`"
+         space, then run `hexward doctor`"
     )]
     Commit { source: rusqlite::Error },
 
     /// A failed or panicking write could not be rolled back.
     #[error(
         "a write failed and its rollback also failed: {source}; the store connection may be \
-         unusable, so restart the daemon and run `hexward commune`"
+         unusable, so restart the daemon and run `hexward doctor`"
     )]
     Rollback { source: rusqlite::Error },
 
@@ -90,7 +90,7 @@ pub enum StoreError {
     /// The recorded schema version cannot be read.
     #[error(
         "the store's schema version is unreadable: {detail}; the file may be damaged, so run \
-         `hexward commune`"
+         `hexward doctor`"
     )]
     SchemaCorrupt { detail: String },
 
