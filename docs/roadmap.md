@@ -22,23 +22,25 @@ The milestone plan below is unchanged; this gate decides when, and whether, work
 
 | Milestone | Name | Release | Capabilities |
 | :--- | :--- | :--- | :--- |
-| M0 | Salt | v0.1 | F01–F17 |
-| M1 | Ward | v0.2 | F18–F22 |
-| M2 | Veil | v0.3, **MVP** | F23–F25, F37 |
-| M3 | Augury | v0.4 | F26–F30 |
-| M4 | Coven | v0.5 | F31–F32 |
-| M5 | Bloom | v1.0, **MLP** | F34–F36 |
+| M0 | Salt | v0.1 *Samhain* | F01–F17 |
+| M1 | Ward | v0.2 *Yule* | F18–F22 |
+| M2 | Veil | v0.3 *Imbolc*, **MVP** | F23–F25, F37 |
+| M3 | Augury | v0.4 *Ostara* | F26–F30 |
+| M4 | Coven | v0.5 *Beltane* | F31–F32 |
+| M5 | Bloom | v1.0 *Litha*, **MLP** | F34–F36 |
+
+Releases are named for the sabbats of the wheel of the year ([ADR-0030](decisions/0030-full-occult-identity.md)); the names are labels only, and versions follow semantic versioning.
 
 Capability numbers refer to [overview.md](overview.md).
 Platforms: macOS and Linux from M0; Windows from M5.
 
 ## M0 Salt: the grounded editor
 
-**Delivers:** the daemon and MCP server, repository indexing, the structural index with stable symbol keys, freshness, the read tools (`map`, `outline`, `read`, `find_symbol`, `refs`, `grep`), `LINE:HASH` anchors and the ledger, change sets and symbol-level edits, layered TOML configuration, `init`, `doctor`, and `sight`, the message catalogue with all three voices, and the benchmark and test harness.
+**Delivers:** the daemon and MCP server, repository indexing, the structural index with stable symbol keys, freshness, the read tools (`map`, `outline`, `read`, `find_symbol`, `refs`, `grep`), `LINE:HASH` anchors and the ledger, change sets and symbol-level edits, layered TOML configuration, `cast`, `commune`, and `sight`, the message catalogue with all four voices and themed commands with plain aliases, and the benchmark and test harness.
 
 **Exit criterion:**
 
-- `hexward init` on a fresh repository indexes it, writes `hexward.toml`, adds `.hexward/` to `.gitignore`, and ends with a sight card;
+- `hexward cast` on a fresh repository indexes it, writes `hexward.toml`, adds `.hexward/` to `.gitignore`, and ends with a sight card;
 - an MCP client connected through `hexward mcp` can map, outline, read, look up symbols and references, grep, and apply a multi-file change set;
 - an edit against a line changed on disk is rejected (or relocated when exactly one match exists), and duplicate lines are addressable;
 - two MCP clients on the same repository share one daemon;
@@ -49,7 +51,7 @@ Also: outline token reduction versus full reads, initial indexing time, verify-o
 
 ## M1 Ward: rules that hold
 
-**Delivers:** the rules engine (path rules, structural pattern rules, dependency rules, rewrite limits), verification commands, Undo points, `hexward hook` and `hexward init --host` for the first full-support host, and approvals.
+**Delivers:** the rules engine (path rules, structural pattern rules, dependency rules, rewrite limits), verification commands, Undo points, `hexward hook` and `hexward cast --host` for the first full-support host, and approvals.
 
 **Depends on:** M0.
 
@@ -58,7 +60,7 @@ Also: outline token reduction versus full reads, initial indexing time, verify-o
 - a blocking rule rejects a change before anything is written through Hexward's `edit` tool, and the host's native write tools are denied or held to the same path rules;
 - verification results are attached to every edit response;
 - undo restores files exactly and asks before overwriting a developer's later edits;
-- an approval-required change waits for the developer in the host prompt, in `hexward approve`, or is denied when unattended.
+- an approval-required change waits for the developer in the host prompt, in `hexward bind`, or is denied when unattended.
 
 **Benchmark gate:** rule evaluation latency per change set, hook decision latency, and a task-suite re-run.
 
@@ -74,7 +76,7 @@ Also: outline token reduction versus full reads, initial indexing time, verify-o
 - `privacy.local` files are never served by Hexward and native reads of them are denied on full-support hosts;
 - `hexward grimoire verify` detects any edited or deleted entry;
 - `hexward evidence export` produces records that validate against the published schema and whose chain hashes match the logbook;
-- the MVP documentation, install path, and `doctor` are complete.
+- the MVP documentation, install path, and `hexward commune` are complete.
 
 **Benchmark gate:** tokenization overhead per tool result, and the MVP task-suite run, published in the repository.
 
@@ -115,8 +117,8 @@ Also: outline token reduction versus full reads, initial indexing time, verify-o
 
 **Exit criterion:**
 
-- a project can extend a built-in or shared policy pack and see the merged result with `hexward config explain`;
-- session recaps and `hexward stats` match the logbook;
+- a project can extend a built-in or shared policy pack and see the merged result with `hexward pact explain`;
+- session recaps and `hexward almanac` match the logbook;
 - the full CLI works on Windows, including the daemon over named pipes.
 
 **Benchmark gate:** the MLP task-suite run, published, with every headline figure in this document replaced by a measured value.

@@ -2,6 +2,8 @@
 
 # Hexward
 
+![The Hexward sigil: a unicursal hexagram inside a hexagon, with a crescent moon at its heart](docs/assets/sigil.svg)
+
 **Every line warded.**
 
 Hexward is a Rust library and MCP server that gives AI coding agents a grounded, safe way to read and change code.
@@ -13,8 +15,8 @@ It plugs into the agent you already use (Claude Code, Codex, OpenCode, or any cl
 
 Hexward runs locally, ships as one static binary, and never calls a model.
 
-> **Status: design, not shipped software.**
-> This repository holds the design documents for Hexward.
+> **Status: early development.**
+> The Cargo workspace, its spec checks, and CI exist (task 1.1); no capability is implemented yet.
 > Every capability described here is intended behavior, and every performance figure is a target to be measured, not a result.
 > Work starts with M0 Salt as a benchmark experiment; later milestones wait for the sequencing gate in [docs/roadmap.md](docs/roadmap.md).
 
@@ -23,16 +25,17 @@ Hexward runs locally, ships as one static binary, and never calls a model.
 Setting up a repository:
 
 ```text
-$ hexward init --host claude-code
+$ hexward cast --host claude-code
 
   ⬡  Casting the circle on ~/src/billing-api
 
-  ✓ 1,284 files traced    rust · typescript · toml · sql
+  ✓ 1,284 files woven     rust · typescript · toml · sql
   ✓ 9,912 symbols found    in 3.1s
-  ✓ Claude Code hooked up  native edits now go to Hexward's edit tool
-  ✓ hexward.toml written   1 example rule, 1 verification command
+  ✓ Claude Code bound      native edits now go to Hexward's edit tool
+  ✓ the pact is written    hexward.toml · 1 example ward, 1 verification command
 
-  The circle is cast. Start Claude Code here and ask it to find something.
+  The circle is cast. Your familiar is bound to this repository;
+  start Claude Code here and ask it to find something.
   Run `hexward scry` in another pane to see what it's doing.
 ```
 
@@ -81,8 +84,8 @@ Hexward owns the layer underneath: what the code is, what changed, which edits a
 
 | Release | Milestones | What you get |
 | :--- | :--- | :--- |
-| **MVP** (v0.3) | M0 Salt, M1 Ward, M2 Veil | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, a logbook with an evidence export |
-| **MLP** (v1.0) | M3 Augury, M4 Coven, M5 Bloom | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live watch view, policy packs, stats and recaps |
+| **MVP** (v0.3 *Imbolc*) | M0 Salt, M1 Ward, M2 Veil | Grounded reads, hash-validated edits, undo, deterministic rules, host hooks, approvals, secret tokenization, local-only files, a logbook with an evidence export |
+| **MLP** (v1.0 *Litha*) | M3 Augury, M4 Coven, M5 Bloom | Structural codemods, impact analysis and affected tests, change reviews, edit-ready diagnostics, budgeted context, multi-agent coordination, a live scrying view, policy packs (tomes), stats, and tarot-card session readings |
 
 See [docs/roadmap.md](docs/roadmap.md) for exit criteria and benchmark gates.
 
@@ -101,15 +104,15 @@ Used together, each installs its own host hooks without disturbing the other's, 
 
 - [VISION.md](VISION.md): why Hexward exists and how we judge changes.
 - [docs/overview.md](docs/overview.md): architecture, the capability list, and how Hexward compares with what exists.
-- [docs/experience.md](docs/experience.md): voice, personality, and the user experience on every surface.
+- [The Book of Shadows](docs/experience.md): voice, personality, and the user experience on every surface.
 - [docs/roadmap.md](docs/roadmap.md): milestones, the MVP and MLP lines, and benchmark gates.
-- [docs/decisions/](docs/decisions/): one record per design decision.
-- [docs/threat-model.md](docs/threat-model.md): what Hexward protects against, and what it does not.
+- [Pacts](docs/decisions/): one record per design decision.
+- [The Bestiary](docs/threat-model.md): the threats Hexward wards against, and what it does not.
 - [docs/open-questions.md](docs/open-questions.md): what is still undecided and how each question gets answered.
 - [docs/glossary.md](docs/glossary.md): every term, with its plain-language meaning.
 - [specs/requirements.md](specs/requirements.md), [specs/design.md](specs/design.md), [specs/tasks.md](specs/tasks.md): the build spec.
 
-New here? Read the vision, then the overview, then the experience guide.
+New here? Read the vision, then the overview, then The Book of Shadows.
 
 ## License
 

@@ -1,10 +1,12 @@
 <!-- markdownlint-disable MD013 -->
 
-# Decision Records
+# Pacts
 
-Each file records one design decision: the context, the decision, and its consequences.
-Specs cite decisions by number (for example "ADR-0002").
-A decision changes only through a new record that supersedes it.
+*The decision records.*
+
+Each pact records one design decision: the context, the decision, and its consequences.
+Specs cite pacts by their plain id (for example "ADR-0002"), and file names stay as they are.
+A pact changes only through a new one that supersedes it.
 
 | ADR | Decision | Status |
 | :--- | :--- | :--- |
@@ -26,7 +28,7 @@ A decision changes only through a new record that supersedes it.
 | [0016](0016-operational-logbook-and-evidence-export.md) | The logbook is an operational record with an evidence export | Superseded by 0027 |
 | [0017](0017-compass-and-truenorth-boundary.md) | Hexward and TrueNorth have separate jobs and a documented contract | Accepted |
 | [0018](0018-hexward-name.md) | The project is named Hexward | Accepted |
-| [0019](0019-witchy-voice.md) | Hexward has a witchy voice, and models never hear it | Accepted |
+| [0019](0019-witchy-voice.md) | Hexward has a witchy voice, and models never hear it | Superseded by 0030 |
 | [0020](0020-developer-decision-channel.md) | Developer decisions travel on a channel the agent cannot drive | Accepted |
 | [0021](0021-protected-paths.md) | Hexward's own configuration and the host's hook settings are protected paths | Accepted |
 | [0022](0022-project-trust.md) | Project configuration is trusted before it runs commands, and cannot loosen safety | Accepted |
@@ -37,4 +39,4 @@ A decision changes only through a new record that supersedes it.
 | [0027](0027-logbook-store-and-anchors.md) | The logbook has its own store and records its head outside the repository | Accepted |
 | [0028](0028-racy-freshness.md) | Freshness checks hash racy files, and results are honest about timing | Accepted |
 | [0029](0029-symbol-references.md) | Models name symbols with a served text reference | Accepted |
-| [0030](0030-full-occult-identity.md) | Hexward commits fully to an occult identity, everywhere a person reads | Proposed |
+| [0030](0030-full-occult-identity.md) | Hexward commits fully to an occult identity, everywhere a person reads | Accepted |

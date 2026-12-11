@@ -56,7 +56,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 7. WHEN no client has been connected for the configured idle period (default 10 minutes), THE Daemon SHALL checkpoint the store and exit.
 8. WHEN a session ends, THE Session_Manager SHALL notify every component that attached per-session state, so that each releases it (for example the token vault in Requirement 27.10 and leases in Requirement 35.6).
 9. IF a client opens a session with a label that a live session holds, THEN THE Session_Manager SHALL reject it with a typed error naming the label.
-10. THE Daemon SHALL take the repository root to be the nearest ancestor directory containing `hexward.toml`, otherwise the root of the git work tree (including a linked worktree, whose `.git` is a file), otherwise the directory where `hexward init` runs; nested work trees such as submodules are separate repositories and are excluded from their parent.
+10. THE Daemon SHALL take the repository root to be the nearest ancestor directory containing `hexward.toml`, otherwise the root of the git work tree (including a linked worktree, whose `.git` is a file), otherwise the directory where `hexward cast` runs; nested work trees such as submodules are separate repositories and are excluded from their parent.
 11. WHEN a client finds a running Daemon from a different build, THE client SHALL connect if their protocol versions are compatible, ask the Daemon to restart from the client's build once no session is connected, and otherwise fail with a typed error naming both versions.
 
 ### Requirement 2: MCP server and result envelope (M0)
@@ -265,10 +265,10 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 
 1. THE Config_Loader SHALL read only TOML, in the layers built-in defaults, user config, `hexward.toml`, `.hexward/local.toml`, and `HEXWARD_*` environment variables, lowest to highest ([ADR-0014](../docs/decisions/0014-toml-only-config.md)).
 2. THE Config_Loader SHALL apply precedence per key.
-3. WHEN the Developer runs `hexward config explain <key>`, THE Config_Loader SHALL report the value and the layer and file that supplied it.
+3. WHEN the Developer runs `hexward pact explain <key>`, THE Config_Loader SHALL report the value and the layer and file that supplied it.
 4. IF any configuration file fails to parse or validate against its schema, THEN THE Config_Loader SHALL report the file, the key, and the reason, and SHALL NOT apply any part of the configuration.
 5. WHEN configuration files change while the Daemon runs, THE Daemon SHALL reload them and apply the result only if it is valid.
-6. THE Config_Loader SHALL let committed project configuration and policy packs tighten but never loosen a safety key (hook policy and fallbacks, approval settings, unattended pre-authorizations, and privacy settings) below the value from defaults and user configuration, and SHALL report each ignored loosening value in `hexward config explain` and `hexward doctor` ([ADR-0022](../docs/decisions/0022-project-trust.md)).
+6. THE Config_Loader SHALL let committed project configuration and policy packs tighten but never loosen a safety key (hook policy and fallbacks, approval settings, unattended pre-authorizations, and privacy settings) below the value from defaults and user configuration, and SHALL report each ignored loosening value in `hexward pact explain` and `hexward commune` ([ADR-0022](../docs/decisions/0022-project-trust.md)).
 7. WHEN a safety key changes other than through an approved change set, THE Daemon SHALL announce the change to the Developer through the event stream and, from M2, record it in the logbook ([ADR-0021](../docs/decisions/0021-protected-paths.md)).
 
 ### Requirement 16: Onboarding and health (M0)
@@ -279,12 +279,12 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 
 #### Acceptance Criteria
 
-1. WHEN the Developer runs `hexward init`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and, from M1, one example rule, index the repository, and finish with a sight card.
-2. WHEN `hexward init` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
+1. WHEN the Developer runs `hexward cast`, THE Onboarding SHALL create `.hexward/`, add it to `.gitignore`, write a commented `hexward.toml` containing only settings the project needs and, from M1, one example rule, index the repository, and finish with a sight card.
+2. WHEN `hexward cast` runs again, THE Onboarding SHALL leave existing configuration unchanged and report what it skipped.
 3. WHEN the Developer runs `hexward sight`, THE Daemon SHALL report index freshness, connected sessions, and items needing attention, and from M1 also host hook status, loaded rules, and the last undo point.
-4. WHEN the Developer runs `hexward doctor`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, git, and from M1 hooks, and report each problem with its cause and an exact fix.
-5. WHEN the Developer runs `hexward doctor --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
-6. WHEN `hexward init` writes configuration (M1), THE Onboarding SHALL record the Developer's trust in the commands it declares (Requirement 23.9).
+4. WHEN the Developer runs `hexward commune`, THE Doctor SHALL check the daemon, IPC endpoint, lock, store, grammars, configuration, git, and from M1 hooks, and report each problem with its cause and an exact fix.
+5. WHEN the Developer runs `hexward commune --fix`, THE Doctor SHALL apply only the fixes marked safe and report each one.
+6. WHEN `hexward cast` writes configuration (M1), THE Onboarding SHALL record the Developer's trust in the commands it declares (Requirement 23.9).
 
 ### Requirement 17: Voice and output (M0)
 
@@ -294,7 +294,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 
 #### Acceptance Criteria
 
-1. THE Message_Catalogue SHALL hold every developer-facing message, each with a code, its facts, and renderings for the `familiar`, `plain`, and `quiet` voices ([ADR-0019](../docs/decisions/0019-witchy-voice.md)).
+1. THE Message_Catalogue SHALL hold every developer-facing message, each with a code, its facts, and renderings for the `familiar`, `ritual`, `plain`, and `quiet` voices ([ADR-0030](../docs/decisions/0030-full-occult-identity.md)).
 2. THE Message_Catalogue SHALL render every fact of a message in each voice that shows it; the `quiet` voice SHALL show only messages that need attention (errors, safety catches, and pending decisions), and SHALL show those with all their facts.
 3. EVERY error message SHALL state what happened, why, and what to do next.
 4. WHERE `NO_COLOR` is set or output is not a terminal, THE CLI SHALL emit no color, animation, or box drawing.
@@ -302,6 +302,8 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 6. WHERE screen-reader mode is set, THE CLI SHALL use the `plain` voice, words instead of glyphs, and no animation.
 7. THE CLI SHALL accept `--json` on every command that reports a result, and emit output matching a published schema; the protocol commands `mcp`, `hook`, and `daemon` and interactive `scry` are exempt, and `scry --plain` serves scripts instead.
 8. THE CLI SHALL show a progress animation only after 300ms of waiting.
+9. THE CLI SHALL accept every plain command name in the experience guide's command table as an alias of its themed command, and help and completions SHALL show both names.
+10. WHERE the date is a full moon (computed locally) or Samhain, THE CLI SHALL show the experience guide's seasonal spinner color and reading lines only in the `familiar` and `ritual` voices, with color allowed and screen-reader mode off, and SHALL change no fact and no model-facing text.
 
 ### Requirement 18: Library API (M0)
 
@@ -340,7 +342,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 #### Acceptance Criteria
 
 1. THE Hexward binary SHALL provide the daemon, MCP adapter, hook adapters, CLI, and watch view as subcommands of one executable.
-2. THE Hexward binary SHALL run with no runtime dependency beyond the operating system, reading git data directly with `gitoxide`; only `hexward pack add` from a git URL uses the system `git` command.
+2. THE Hexward binary SHALL run with no runtime dependency beyond the operating system, reading git data directly with `gitoxide`; only `hexward tome add` from a git URL uses the system `git` command.
 3. THE Hexward binary SHALL require a C toolchain only at build time.
 4. THE Hexward binary SHALL NOT contain a model client, inference code, or network client ([ADR-0011](../docs/decisions/0011-no-model-calls.md)).
 5. THE Hexward binary SHALL build for macOS and Linux from M0 and for Windows from M5.
@@ -360,8 +362,8 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 4. EACH rule SHALL have a severity of `block`, `approve`, or `warn`.
 5. WHEN a `block` rule matches, THE Pipeline SHALL reject the change set before the commit point and return each violation with the rule id, path, anchor, and message.
 6. WHEN a `warn` rule matches, THE Pipeline SHALL apply the change set and include the warning in the result.
-7. WHEN the Developer runs `hexward rules check [paths]`, THE Rules_Engine SHALL evaluate rules against the current files and report violations without changing anything.
-8. THE Pipeline SHALL require approval for any change set that touches `hexward.toml`, a policy pack file loaded by path, or a host configuration file written by `hexward init --host`, regardless of configuration ([ADR-0021](../docs/decisions/0021-protected-paths.md)).
+7. WHEN the Developer runs `hexward wards check [paths]`, THE Rules_Engine SHALL evaluate rules against the current files and report violations without changing anything.
+8. THE Pipeline SHALL require approval for any change set that touches `hexward.toml`, a policy pack file loaded by path, or a host configuration file written by `hexward cast --host`, regardless of configuration ([ADR-0021](../docs/decisions/0021-protected-paths.md)).
 9. THE Pipeline SHALL reject any change set that touches `.hexward/` or `.git/`.
 
 ### Requirement 22: Gate pipeline (M0)
@@ -398,7 +400,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 6. WHEN a command exceeds its timeout, THE Verifier SHALL terminate its process group and report a timeout.
 7. WHEN `verify` is called with scope `full`, THE Verifier SHALL run every declared command, including commands whose scope is `full`.
 8. THE Verifier SHALL run commands in the repository root with the Developer's environment, and THE documentation SHALL state that they run with the Developer's privileges.
-9. THE Verifier SHALL NOT run a command declared in project configuration or a policy pack until the Developer has trusted that exact declaration with `hexward trust`, and SHALL report each untrusted command as skipped with a hint ([ADR-0022](../docs/decisions/0022-project-trust.md)).
+9. THE Verifier SHALL NOT run a command declared in project configuration or a policy pack until the Developer has trusted that exact declaration with `hexward anoint`, and SHALL report each untrusted command as skipped with a hint ([ADR-0022](../docs/decisions/0022-project-trust.md)).
 10. WHEN a declared command changes, THE Verifier SHALL treat it as untrusted until the Developer trusts it again.
 11. WHERE a change-scoped command sets `wait = false`, THE Verifier SHALL run it in the background, return the edit result with a pending verification id, and deliver the outcome in the session's next tool result and through `verify`.
 
@@ -411,7 +413,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 #### Acceptance Criteria
 
 1. WHEN a change set is applied, THE Journal SHALL record an undo point with the original contents or absence of every touched path and the resulting file hashes ([ADR-0009](../docs/decisions/0009-undo-journal.md)).
-2. WHEN `undo` is called by the agent or `hexward undo` by the Developer, THE Journal SHALL restore the most recent undo point, or the one named, and re-index the touched files.
+2. WHEN `undo` is called by the agent or `hexward unbind` by the Developer, THE Journal SHALL restore the most recent undo point, or the one named, and re-index the touched files.
 3. IF a file in the undo point has changed since the change set was applied, THEN THE Journal SHALL ask the Developer to keep their version, undo anyway, or cancel, and SHALL NOT overwrite the file without that decision.
 4. WHEN an undo is requested without a Developer present, THE Journal SHALL apply the unattended policy and cancel on conflict.
 5. THE Journal SHALL keep undo points within the configured window (default 50 undo points or 7 days) and report when a requested undo point has expired.
@@ -431,12 +433,12 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 2. WHEN a native tool would write (edit, create, delete, or move) any path inside the repository other than an opaque file and `hooks.native_edits` is `deny` (the default), THE Hook_Adapter SHALL deny it with a message pointing to the Hexward `edit` tool.
 3. WHEN a native tool would run a shell command, THE Hook_Adapter SHALL evaluate command rules and return their decision.
 4. IF the Daemon cannot be reached within the hook timeout, THEN THE Hook_Adapter SHALL decide from configuration files alone: deny writes to protected paths, apply the configured fallback to other writes (`deny` by default), allow other reads, and log the event.
-5. WHEN the Developer runs `hexward init --host <name>`, THE Onboarding SHALL write that host's hook and permission configuration and show a diff of any file it changes.
-6. THE Hexward documentation and `hexward doctor` SHALL report each supported host's tier: full, partial, or advisory.
+5. WHEN the Developer runs `hexward cast --host <name>`, THE Onboarding SHALL write that host's hook and permission configuration and show a diff of any file it changes.
+6. THE Hexward documentation and `hexward commune` SHALL report each supported host's tier: full, partial, or advisory.
 7. THE Hook_Adapter SHALL support Claude Code at full tier in M1.
-8. WHEN `hexward init --host <name>` writes hook configuration that already contains other tools' hook entries, THE Onboarding SHALL keep those entries byte-for-byte, add Hexward's entries ahead of them for the same events, and show the resulting order ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
+8. WHEN `hexward cast --host <name>` writes hook configuration that already contains other tools' hook entries, THE Onboarding SHALL keep those entries byte-for-byte, add Hexward's entries ahead of them for the same events, and show the resulting order ([ADR-0017](../docs/decisions/0017-compass-and-truenorth-boundary.md)).
 9. THE Hook_Adapter SHALL return only its own decision and SHALL NOT read or override other tools' hook decisions.
-10. WHEN `hexward doctor` runs, THE Doctor SHALL list other tools' hook entries for each configured host and report whether Hexward's entries come first.
+10. WHEN `hexward commune` runs, THE Doctor SHALL list other tools' hook entries for each configured host and report whether Hexward's entries come first.
 11. WHEN a native tool would write a protected path (Requirement 21.8 and 21.9), THE Hook_Adapter SHALL deny it.
 12. WHEN a native tool would write an opaque file, THE Hook_Adapter SHALL allow it unless a path rule or protected path forbids it.
 13. WHEN a hook call starts the Daemon, THE Daemon SHALL answer hook decisions once configuration is loaded, without waiting for the startup scan.
@@ -453,11 +455,11 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 1. WHEN a change set requires approval, THE Approval_Gate SHALL request it through MCP elicitation if the client supports it, and otherwise notify through `hexward scry` (M4), a desktop notification where available, and the edit result.
 2. THE Approval_Gate SHALL present the operation, paths, the rules that required approval, and a diff or review summary (M3).
 3. WHILE an approval is pending, THE Approval_Gate SHALL hold the change set unapplied for up to the configured wait (default 30 seconds, below common host tool timeouts) and then return a pending result with an approval id.
-4. WHEN the Developer runs `hexward approve <id>` or `hexward deny <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
+4. WHEN the Developer runs `hexward bind <id>` or `hexward banish <id>`, THE Approval_Gate SHALL record the decision, and WHEN the agent resubmits with that id, THE Pipeline SHALL apply or reject the change set accordingly.
 5. WHERE no Developer can answer (no interactive client and `approvals.unattended = "deny"`, the default), THE Approval_Gate SHALL deny the change set.
 6. WHERE configuration pre-authorizes an operation class for unattended runs, THE Approval_Gate SHALL approve that class without asking and record it.
 7. THE Approval_Gate SHALL record every request and decision in the logbook (M2).
-8. THE Approval_Gate SHALL accept a decision only from an MCP elicitation answered in the host's interface, an interactive `hexward scry`, or `hexward approve` or `hexward deny` run with a controlling terminal after the Developer types the request's confirmation code ([ADR-0020](../docs/decisions/0020-developer-decision-channel.md)).
+8. THE Approval_Gate SHALL accept a decision only from an MCP elicitation answered in the host's interface, an interactive `hexward scry`, or `hexward bind` or `hexward banish` run with a controlling terminal after the Developer types the request's confirmation code ([ADR-0020](../docs/decisions/0020-developer-decision-channel.md)).
 9. THE Approval_Gate SHALL show the confirmation code only on developer-facing channels and SHALL NOT include it in any model-facing result, the logbook, the evidence export, or events sent to non-interactive clients; a decision arriving any other way SHALL be rejected and logged.
 10. THE Approval_Gate SHALL expire a pending approval after the configured lifetime (default 15 minutes), after which a resubmission with its id is rejected as expired.
 
@@ -508,7 +510,7 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 3. THE Logbook SHALL record served-content summaries per session (paths, byte counts, tokens issued, withheld files) and SHALL NOT record source text or secret values.
 4. WHEN the Developer runs `hexward grimoire verify`, THE Logbook SHALL recompute the chain, report the first entry where it breaks, and report a chain that is shorter than or disagrees with any recorded head (29.7).
 5. WHEN the Developer runs `hexward grimoire` (alias `audit`) with filters, THE Logbook SHALL list matching entries, and with `--export` write them as JSON Lines.
-6. THE Logbook SHALL be stored in its own database, `.hexward/logbook.db`, which index rebuilds, store migrations, and `hexward doctor --fix` never delete ([ADR-0027](../docs/decisions/0027-logbook-store-and-anchors.md)).
+6. THE Logbook SHALL be stored in its own database, `.hexward/logbook.db`, which index rebuilds, store migrations, and `hexward commune --fix` never delete ([ADR-0027](../docs/decisions/0027-logbook-store-and-anchors.md)).
 7. WHEN the Logbook appends an entry, THE Logbook SHALL record the chain head (sequence and hash) in the user state directory, and `hexward grimoire anchor` SHALL print it.
 8. THE Logbook SHALL store keyed hashes (Requirement 12.8), plus the git blob ids of changed paths that the evidence export carries, and never plain content hashes.
 
@@ -626,8 +628,8 @@ This number is not reused.
 1. THE Pack_Manager SHALL load packs listed in `extends` in `hexward.toml`, by built-in name, installed name, or relative path, in the order listed, with project rules applied last.
 2. EACH pack SHALL declare a name, version, description, and rules.
 3. THE Hexward binary SHALL ship starter packs for secret hygiene, Rust safety, and logging of sensitive fields, each labelled as heuristic and not a compliance certification.
-4. WHEN the Developer runs `hexward pack add <path or git URL>`, THE Pack_Manager SHALL fetch a git URL with the system `git` command, show the pack's rules, and install it into the user packs directory after confirmation.
-5. WHEN two packs define the same rule id, THE Pack_Manager SHALL use the later one and report the override in `hexward config explain`.
+4. WHEN the Developer runs `hexward tome add <path or git URL>`, THE Pack_Manager SHALL fetch a git URL with the system `git` command, show the pack's rules, and install it into the user packs directory after confirmation.
+5. WHEN two packs define the same rule id, THE Pack_Manager SHALL use the later one and report the override in `hexward pact explain`.
 
 ### Requirement 39: Stats and recaps (M5)
 
@@ -639,9 +641,10 @@ This number is not reused.
 
 1. WHEN a session ends, THE Stats SHALL write a recap to the logbook with duration, edits, files, stale edits caught, rules held, secrets tokenized, verification results, and estimated tokens saved.
 2. THE Stats SHALL estimate tokens saved as the reference-tokenizer size of full reads of the files served minus the size of what was served, labelled as an estimate that assumes the agent would otherwise have read each served file in full.
-3. WHEN the Developer runs `hexward recap [session]`, THE Stats SHALL show the recap in the configured voice.
-4. WHEN the Developer runs `hexward stats`, THE Stats SHALL show totals per repository over a chosen period.
+3. WHEN the Developer runs `hexward reading [session]`, THE Stats SHALL show the recap in the configured voice.
+4. WHEN the Developer runs `hexward almanac`, THE Stats SHALL show totals per repository over a chosen period.
 5. THE Stats SHALL compute every figure from the logbook, so that recaps and stats always agree with it.
+6. THE Stats SHALL choose each reading's tarot card from the session's facts by the first matching row of the experience guide's card table, so that every session gets exactly one card and the same facts always get the same card.
 
 ### Requirement 40: Polish (M5)
 
@@ -651,8 +654,8 @@ This number is not reused.
 
 #### Acceptance Criteria
 
-1. THE CLI SHALL ship the `yozakura`, `higanbana`, `carmilla`, `bone`, and `mono` themes in light and dark variants, selectable in user config.
-2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command.
+1. THE CLI SHALL ship the `yozakura`, `higanbana`, `carmilla`, `belladonna`, `bloodmoon`, `nosferatu`, `bone`, and `mono` themes in light and dark variants, selectable in user config.
+2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command, each listing the command's plain alias.
 3. THE Hexward binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
 4. THE Benchmark_Harness SHALL run integration tests on Windows in continuous integration.
 
