@@ -5,7 +5,7 @@
 **/*.rs.bk
 *.pdb
 
-# Hexward runtime state (local index, snapshots, logs, skills, config)
+# Hexward runtime state (index, logbook, journal, local config)
 .hexward/
 
 # Environment and secrets

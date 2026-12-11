@@ -70,7 +70,7 @@ Invariants to preserve on every change:
 ## Checks to run
 
 ```sh
-# Markdown lint (must pass)
+# Markdown lint (must pass). Install markdownlint-cli first (npm install -g markdownlint-cli), or prefix with npx.
 markdownlint -c .markdownlint.json -- README.md VISION.md CONTRIBUTING.md SECURITY.md AGENTS.md docs specs
 ```
 

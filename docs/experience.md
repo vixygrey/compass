@@ -116,7 +116,7 @@ The scrying glass: a live view the developer keeps in a side pane (alias `hexwar
 - **Feed:** one line per meaningful event (reads summarized, edits, rules, approvals, verification) with session colors.
 - **Moments:** safety catches get a short highlighted card that fades to a feed line after a few seconds.
 - **Coven:** which session holds which leases, shown as a small tree of the repository.
-- **Counters:** edits applied, stale edits caught, wards held, secrets tokenized, and estimated tokens saved this session.
+- **Counters:** edits applied, stale edits caught, wards held, secrets tokenized, and estimated tokens saved this session (assuming full-file reads as the alternative).
 - **Keys:** `y`/`n` for approvals, `d` diff, `r` review, `u` break the last seal, that is, undo the last change set (with confirmation), `/` filter, `?` help.
 - `hexward scry --plain` streams the same feed as text lines for logs and screen readers.
 

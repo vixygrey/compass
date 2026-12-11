@@ -94,3 +94,42 @@ Themed words follow the vocabulary rules in [experience.md](experience.md).
 - **Moment:** a highlighted event in scry, such as a caught stale edit or a ward that held.
 - **Recap:** the short summary written when a session ends.
 - **Task suite:** the benchmark that runs agents on representative tasks with and without Hexward.
+
+## Components
+
+The component names used in the requirements, each with what it does and the crate that holds it ([specs/design.md](../specs/design.md)).
+
+- **`Daemon`:** the per-repository process that owns all state (`hexward-daemon`).
+- **`Session_Manager`:** opens, labels, resumes, and closes sessions (`hexward-daemon`).
+- **`MCP_Adapter`:** `hexward mcp`, the stdio MCP server that forwards tool calls to the daemon (`hexward-mcp`).
+- **`Store`**, **`Writer_Task`**, **`Read_Pool`:** the SQLite store, its single writer, and its read-only connections (`hexward-store`).
+- **`Indexer`:** walks the repository, classifies tiers, and extracts symbols, references, and imports (`hexward-index`).
+- **`Index_Validator`:** keeps the index equal to the files on disk (`hexward-index`).
+- **`Outliner`:** produces folded outlines (`hexward-index`).
+- **`Grounding_Service`:** answers `map`, `read`, and `find_symbol`, and resolves symbol references (`hexward-index`).
+- **`Ref_Graph`:** answers `refs` by traversing references (`hexward-index`).
+- **`Grep_Engine`:** live pattern search (`hexward-search`).
+- **`Ledger`:** the per-session record of served lines (`hexward-edit`).
+- **`Edit_Engine`:** turns edits and file operations into a change set (`hexward-edit`).
+- **`Pipeline`:** the gate pipeline every change set passes (`hexward-edit`).
+- **`Journal`:** apply journal entries and undo points (`hexward-edit`).
+- **`Config_Loader`:** reads, validates, and merges configuration layers (`hexward-config`).
+- **`Onboarding`:** `hexward init` and host setup (`hexward-cli`).
+- **`Doctor`:** `hexward doctor` (`hexward-cli`).
+- **`Message_Catalogue`:** every developer-facing message in every voice (`hexward-voice`).
+- **`Library`:** the Rust API in client and embedded modes (`hexward`).
+- **`Benchmark_Harness`:** property tests, fixtures, and the task suite (`hexward-bench`).
+- **`Rules_Engine`:** evaluates rules (`hexward-rules`).
+- **`Verifier`:** runs verification commands (`hexward-rules`).
+- **`Pack_Manager`:** loads and installs policy packs (`hexward-rules`).
+- **`Hook_Adapter`:** `hexward hook` and one adapter per host (`hexward-hooks`).
+- **`Approval_Gate`:** approval requests and developer decisions (`hexward-approvals`).
+- **`Tokenizer`:** replaces secrets with tokens and back (`hexward-privacy`).
+- **`Privacy_Guard`:** withholds local-only files (`hexward-privacy`).
+- **`Logbook`:** the hash-chained operational record (`hexward-logbook`).
+- **`Evidence_Exporter`:** `hexward evidence export`, a projection of the logbook for provenance tools (`hexward-logbook`).
+- **`Codemod_Engine`**, **`Impact_Analyzer`**, **`Reviewer`**, **`Diagnostics_Mapper`**, **`Context_Builder`:** the insight tools (`hexward-insight`).
+- **`Lease_Manager`:** leases across sessions (`hexward-leases`).
+- **`Watch`:** the live view behind `hexward scry` (`hexward-tui`).
+- **`Stats`:** recaps and stats (`hexward-stats`).
+- **`CLI`:** the `hexward` command and its subcommands (`hexward-cli`).

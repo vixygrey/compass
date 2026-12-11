@@ -34,6 +34,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 18. Project trust before declared commands run, and a safety floor (ADR-0022).
 19. Crash recovery from the apply journal (ADR-0026).
 20. Symbols named by served text references (ADR-0029).
+21. The project is named Hexward (ADR-0018).
 
 ## Architecture
 
@@ -859,7 +860,7 @@ _For any_ multi-session schedule in enforced mode, no two sessions hold conflict
 
 ### Property 41: Watch state is a pure fold
 
-_For any_ event sequence, the watch display state equals folding the reducer over the events.
+_For any_ event sequence and any split of it into render ticks, the display state depends only on the events, equals the state after replaying them into a freshly started view (so scry can reconnect), and shows every pending approval until it is decided or expires.
 
 **Validates:** Requirements 36.1
 
