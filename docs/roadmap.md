@@ -36,7 +36,7 @@ Platforms: macOS and Linux from M0; Windows from M5.
 
 ## M0 Salt: the grounded editor
 
-**Delivers:** the daemon and MCP server, repository indexing, the structural index with stable symbol keys, freshness, the read tools (`map`, `outline`, `read`, `find_symbol`, `refs`, `grep`), `LINE:HASH` anchors and the ledger, change sets and symbol-level edits, layered TOML configuration, `init`, `doctor`, and `status`, the message catalogue with all four voices and themed commands with plain aliases, and the benchmark and test harness.
+**Delivers:** the daemon and MCP server, repository indexing, the structural index with stable symbol keys, freshness, the read tools (`map`, `outline`, `read`, `find_symbol`, `refs`, `grep`), `LINE:HASH` anchors and the ledger, change sets and symbol-level edits, layered TOML configuration, `init`, `doctor`, and `status`, the message catalogue with all four voices and plain commands with themed aliases, and the benchmark and test harness.
 
 **Exit criterion:**
 

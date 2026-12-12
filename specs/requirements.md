@@ -302,8 +302,9 @@ Components named in criteria, besides the `CLI`, the Hexward binary, and the Hex
 6. WHERE screen-reader mode is set, THE CLI SHALL use the `plain` voice, words instead of glyphs, and no animation.
 7. THE CLI SHALL accept `--json` on every command that reports a result, and emit output matching a published schema; the protocol commands `mcp`, `hook`, and `daemon` and interactive `watch` are exempt, and `watch --plain` serves scripts instead.
 8. THE CLI SHALL show a progress animation only after 300ms of waiting.
-9. THE CLI SHALL accept every plain command name in the experience guide's command table as an alias of its themed command, and help and completions SHALL show both names.
+9. THE CLI SHALL name each command by the plain name in the experience guide's command table and accept its themed alias as the same command, and help and completions SHALL show the plain name first, followed by the alias ([ADR-0031](../docs/decisions/0031-plain-where-it-matters.md)).
 10. WHERE the date is a full moon (computed locally) or Samhain, THE CLI SHALL show the experience guide's seasonal spinner color and reading lines only in the `familiar` and `ritual` voices, with color allowed and screen-reader mode off, and SHALL change no fact and no model-facing text.
+11. THE Message_Catalogue SHALL render errors, approval and other decision prompts, protected-path notices, and secret-handling notices with no word from the experience guide's themed vocabulary and no themed command alias, in every voice, except the `true name` label on an approval's confirmation code ([ADR-0031](../docs/decisions/0031-plain-where-it-matters.md)).
 
 ### Requirement 18: Library API (M0)
 
@@ -655,7 +656,7 @@ This number is not reused.
 #### Acceptance Criteria
 
 1. THE CLI SHALL ship the `yozakura`, `higanbana`, `carmilla`, `belladonna`, `bloodmoon`, `nosferatu`, `bone`, and `mono` themes in light and dark variants, selectable in user config.
-2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command, each listing the command's plain alias.
+2. THE CLI SHALL generate shell completions for bash, zsh, fish, and PowerShell, and man pages for every command, each led by the command's plain name and listing its themed alias.
 3. THE Hexward binary SHALL run on Windows, with the Daemon reachable over a named pipe restricted to the current user.
 4. THE Benchmark_Harness SHALL run integration tests on Windows in continuous integration.
 
