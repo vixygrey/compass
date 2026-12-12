@@ -148,9 +148,9 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 8.1 Implement the Config_Loader layers, schemas, `explain`, all-or-nothing loading, live reload, the safety floor, and safety-key change announcements
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7_
   - [ ] 8.2 Implement the Message_Catalogue with `familiar`, `ritual`, `plain`, and `quiet` voices and the build-time fact check
-    - Write the initial catalogue from the examples in docs/experience.md
-    - _Requirements: 17.1, 17.2, 17.3_
-  - [ ] 8.3 Implement terminal capability detection, glyph fallbacks, the delayed moon-phase spinner, the default `yozakura` theme, `--json` output, plain command aliases, and seasonal touches
+    - Write the initial catalogue from the examples in docs/experience.md, with each message's class, and check `Acting` templates against the themed vocabulary
+    - _Requirements: 17.1, 17.2, 17.3, 17.11_
+  - [ ] 8.3 Implement terminal capability detection, glyph fallbacks, the delayed moon-phase spinner, the default `yozakura` theme, `--json` output, plain command names with themed aliases, and seasonal touches
     - _Requirements: 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10_
   - [ ] 8.4 Implement `hexward init` with indexing progress and the sight card
     - _Requirements: 4.6, 16.1, 16.2_
@@ -161,7 +161,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - [ ] 8.7 Property test: **Property 20: Configuration precedence per key**
     - _Validates: Requirements 15.1, 15.2, 15.3, 15.4, 38.1, 38.5_ (pack layers are generated as empty until M5)
   - [ ] 8.8 Property test: **Property 23: Voices carry the same facts**
-    - _Validates: Requirements 17.1, 17.2, 17.3_
+    - _Validates: Requirements 17.1, 17.2, 17.3, 17.11_
   - [ ] 8.9 Property test: **Property 24: Terminal capabilities are respected**
     - _Validates: Requirements 17.4, 17.5, 17.6_
 
@@ -393,7 +393,7 @@ Each group lists what it depends on; no task depends on a component from a later
   - Depends on: 8, 27
   - [ ] 32.1 Ship the `yozakura`, `higanbana`, `carmilla`, `belladonna`, `bloodmoon`, `nosferatu`, `bone`, and `mono` themes in light and dark variants
     - _Requirements: 40.1_
-  - [ ] 32.2 Generate shell completions and man pages that list each command's plain alias
+  - [ ] 32.2 Generate shell completions and man pages led by each command's plain name, listing its themed alias
     - _Requirements: 40.2_
   - [ ] 32.3 Port the daemon to named pipes and file watching on Windows, and add Windows to CI
     - _Requirements: 20.5, 40.3, 40.4_

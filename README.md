@@ -17,7 +17,7 @@ It plugs into the agent you already use (Claude Code, Codex, OpenCode, or any cl
 Hexward runs locally, ships as one static binary, and never calls a model.
 
 > **Status: early development.**
-> The Cargo workspace, its spec checks, and CI exist (task 1.1); no capability is implemented yet.
+> The Cargo workspace, its spec checks, and CI exist (task 1.1), and so does the store's writer, read pool, and migrations (tasks 1.2 and 1.3); no capability is implemented yet.
 > Every capability described here is intended behavior, and every performance figure is a target to be measured, not a result.
 > Work starts with M0 Salt as a benchmark experiment; later milestones wait for the sequencing gate in [docs/roadmap.md](docs/roadmap.md).
 

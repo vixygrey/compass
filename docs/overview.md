@@ -106,7 +106,7 @@ See [roadmap.md](roadmap.md).
 | F13 | Symbol-level edits | M0 | Replace a symbol body, insert before or after a symbol |
 | F14 | Layered configuration | M0 | TOML layers with per-key precedence and `explain` |
 | F15 | Onboarding and health | M0 | `init`, `doctor`, `status` |
-| F16 | Voice and output | M0 | Message catalogue, four voices, themed commands with plain aliases, model register, `--json` everywhere |
+| F16 | Voice and output | M0 | Message catalogue, four voices, plain commands with themed aliases, plain text wherever a person must act, model register, `--json` everywhere |
 | F17 | Benchmark and test harness | M0 | Task suite with and without Hexward, property tests, fixtures |
 | F18 | Rules engine | M1 | Path rules, structural pattern rules, dependency rules, rewrite limits |
 | F19 | Verification commands | M1 | Project commands, blocking or advisory, after each change or on request; feedback for the agent |

@@ -26,7 +26,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 10. Tree-sitter first, references labelled by resolution (ADR-0010).
 11. No model calls, no network client (ADR-0011).
 12. Hash-chained operational logbook with an evidence export for provenance tools (ADR-0027).
-13. A full occult identity for people, a plain register and plain identifiers for models and tools (ADR-0030).
+13. A full occult identity for people, a plain register and plain identifiers for models and tools (ADR-0030), with plain command names first and plain text wherever a person must act (ADR-0031).
 14. TOML-only configuration (ADR-0014).
 15. Separate jobs from TrueNorth MCP, meeting only at the evidence export and hook coexistence (ADR-0017).
 16. Developer decisions on a channel the agent cannot drive (ADR-0020).
@@ -61,7 +61,7 @@ Property tests use `proptest`; benchmarks use `criterion`.
 | `hexward-tui` | Watch | M4 |
 | `hexward-stats` | Stats | M5 |
 | `hexward` | Public library facade: client and embedded modes | M0 |
-| `hexward-cli` | The `hexward` binary and all subcommands with their plain aliases, parsed with `clap` | M0 |
+| `hexward-cli` | The `hexward` binary and all subcommands under their plain names with themed aliases, parsed with `clap` | M0 |
 | `hexward-bench` | Fixture corpus, task suite runner, criterion benches, test-support generators | M0 |
 | `xtask` | Development checks run by `cargo xtask check`: spec traceability, crate milestone order, and internal links; never shipped | tooling |
 
@@ -294,21 +294,23 @@ pub enum Source { Default, User(PathBuf), Project(PathBuf), Pack { name: String,
 - A reload that changes a safety key, when no approved change set caused it, emits a `SafetyKeyChanged` event and, from M2, a logbook entry (Requirement 15.7).
 - Trust: `hexward trust` stores `BLAKE3(canonical declared commands)` per repository in `<state dir>/hexward/trust.toml`; the Verifier compares it before running any project or pack command (Requirement 23.9).
 
-### Onboarding, Doctor, Sight (`hexward-cli`, Requirement 16)
+### Onboarding, Doctor, Status (`hexward-cli`, Requirement 16)
 
 - `init` (alias `cast`): detect hosts on `PATH` and in known config locations; create `.hexward/`; append `.hexward/` to `.gitignore` if missing; write `hexward.toml` from a template with only detected languages, a verification command guessed from the project's manifest (shown commented if uncertain), and one example rule; start the daemon and index with progress; print the sight card.
 - `doctor` (alias `commune`): an ordered list of checks, each returning `Ok`, `Warn { cause, fix }`, or `Fail { cause, fix, safe_to_apply }`.
-- `status` (alias `sight`): one `Admin::Sight` request rendered as a card.
+- `status` (alias `sight`): one `Admin::Status` request rendered as a card.
 
 ### Message_Catalogue and rendering (`hexward-voice`, Requirement 17)
 
 ```rust
-pub struct Message { pub code: MessageCode, pub facts: Facts, pub severity: Severity }
+pub struct Message { pub code: MessageCode, pub facts: Facts, pub severity: Severity, pub class: MessageClass }
+pub enum MessageClass { Informing, Acting }
 pub trait Render { fn render(&self, m: &Message, voice: Voice, caps: TermCaps) -> String; }
 pub enum Voice { Familiar, Ritual, Plain, Quiet }
 ```
 
 - Messages are defined in a catalogue file (TOML) compiled into the binary: per code, the fact fields and a template per voice. A build-time check ensures each voice template references every fact field, except that a `quiet` template may be marked suppressed for messages whose severity needs no attention (Property 23).
+- Every message declares its class. Errors, approval and other decision prompts, protected-path notices, and secret-handling notices are `Acting`; everything else is `Informing`. The build-time check rejects any `Acting` template, in any voice, that contains a word from the experience guide's themed vocabulary or a themed command alias, except the `true name` label on an approval's confirmation code (Requirement 17.11, ADR-0031). The vocabulary and the alias list come from one table that the CLI's command definitions also use, so the check and the commands cannot drift apart.
 - Errors carry `what`, `why`, and `next`.
 - `TermCaps` covers color depth, width, interactivity, `NO_COLOR`, reduced motion, and screen-reader mode.
 - The model register is a separate renderer in `hexward-protocol` with no access to voices or themes.
@@ -765,9 +767,9 @@ _For any_ tool result, description, or hook message, the text contains no emoji,
 
 ### Property 23: Voices carry the same facts
 
-_For any_ message and fact values, every rendering a voice shows contains every fact of the message, `quiet` shows every message that needs attention, and every error rendering contains what, why, and next.
+_For any_ message and fact values, every rendering a voice shows contains every fact of the message, `quiet` shows every message that needs attention, every error rendering contains what, why, and next, and every rendering of an `Acting` message contains no themed word or themed command alias beyond the `true name` label.
 
-**Validates:** Requirements 17.1, 17.2, 17.3
+**Validates:** Requirements 17.1, 17.2, 17.3, 17.11
 
 ### Property 24: Terminal capabilities are respected
 
@@ -957,7 +959,7 @@ Criteria not covered by a property are covered by example, edge, integration, or
 | 12 | Ledger | M0 |
 | 13, 14, 22 | Edit_Engine and Pipeline | M0, M1 |
 | 15 | Config_Loader | M0 |
-| 16 | Onboarding, Doctor, Sight | M0 |
+| 16 | Onboarding, Doctor, Status | M0 |
 | 17 | Message_Catalogue | M0 |
 | 18 | Library | M0 |
 | 19 | Benchmark_Harness | all |
